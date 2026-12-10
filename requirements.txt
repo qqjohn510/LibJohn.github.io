@@ -1,0 +1,6 @@
+flask==3.0.3
+gunicorn==22.0.0
+werkzeug==3.0.3
+python-docx
+opencc-python-reimplemented
+pypdf

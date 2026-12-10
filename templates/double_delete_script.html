@@ -1,0 +1,264 @@
+
+<style id="mobileManageCss">
+@media (max-width: 768px) {
+  div:has(> #bibBatchBar),
+  #bibBatchBar {
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  #manage-results-container,
+  #manage-results-container > div,
+  #manage-results-container table,
+  #manage-results-container tbody {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: visible !important;
+  }
+  #manage-results-container thead {
+    display: none !important;
+  }
+  #manage-results-container tbody tr {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 4px 8px !important;
+    background: #ffffff !important;
+    border: 1px solid #e5e7eb !important;
+    border-radius: 10px !important;
+    padding: 10px 12px !important;
+    margin-bottom: 10px !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+  }
+  #manage-results-container tbody td {
+    display: block !important;
+    border: none !important;
+    padding: 0 !important;
+    text-align: left !important;
+    min-width: 0 !important;
+  }
+  #manage-results-container tbody td:nth-child(3) {
+    order: 1 !important;
+    width: auto !important;
+    font-weight: 700 !important;
+    font-size: 0.96rem !important;
+    color: #8b1e24 !important;
+  }
+  #manage-results-container tbody td:nth-child(6) {
+    order: 2 !important;
+    width: auto !important;
+    margin-left: auto !important;
+  }
+  #manage-results-container tbody td:nth-child(4) {
+    order: 3 !important;
+    width: 100% !important;
+    font-weight: 600 !important;
+    font-size: 0.95rem !important;
+    color: #111827 !important;
+    margin: 2px 0 !important;
+    word-break: break-word !important;
+  }
+  #manage-results-container tbody td:nth-child(1),
+  #manage-results-container tbody td:nth-child(2) {
+    order: 4 !important;
+    width: auto !important;
+    font-size: 0.8rem !important;
+    color: #4b5563 !important;
+  }
+  #manage-results-container tbody td:nth-child(1) > div,
+  #manage-results-container tbody td:nth-child(1) > span,
+  #manage-results-container tbody td:nth-child(2) > div {
+    display: inline !important;
+    margin-right: 4px !important;
+  }
+  #manage-results-container tbody td:nth-child(5) {
+    order: 5 !important;
+    width: 100% !important;
+    font-size: 0.82rem !important;
+    color: #374151 !important;
+    padding-bottom: 4px !important;
+  }
+  #manage-results-container tbody td:nth-child(7),
+  #manage-results-container tbody td:nth-child(8) {
+    order: 6 !important;
+    width: auto !important;
+    display: inline-flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+    padding-top: 6px !important;
+    margin-top: 2px !important;
+    border-top: 1px dashed #e5e7eb !important;
+  }
+  #manage-results-container tbody td:nth-child(7) br,
+  #manage-results-container tbody td:nth-child(8) br {
+    display: none !important;
+  }
+}
+</style>
+<div id="ddModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.58);z-index:99999;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#fff;max-width:460px;width:100%;border-radius:12px;padding:20px 22px;box-shadow:0 20px 40px rgba(0,0,0,0.28);border-top:5px solid #d97706;" id="ddBox">
+    <div id="ddBadge" style="display:inline-block;padding:2px 9px;border-radius:999px;font-size:0.75rem;font-weight:700;background:#fef3c7;color:#92400e;margin-bottom:8px;">第 1 次確認 · Step 1 of 2</div>
+    <h3 id="ddTitle" style="margin:0 0 8px 0;font-size:1.08rem;color:#111827;">確定要刪除此項目嗎？</h3>
+    <div id="ddTarget" style="padding:8px 11px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-weight:700;color:#1e293b;margin-bottom:10px;word-break:break-word;"></div>
+    <p id="ddDesc" style="margin:0 0 16px 0;font-size:0.88rem;color:#4b5563;line-height:1.5;">請先確認刪除對象是否正確，點擊下方按鈕進入第二次最終確認。</p>
+    <div style="display:flex;justify-content:flex-end;gap:8px;">
+      <button type="button" id="ddCancelBtn" class="btn btn-sm" style="padding:6px 14px;">取消 Cancel</button>
+      <button type="button" id="ddNextBtn" class="btn btn-sm" style="padding:6px 14px;background:#d97706;color:#fff;border-color:#d97706;font-weight:600;">繼續二次確認 &rarr;</button>
+    </div>
+  </div>
+</div>
+<script>
+(function() {
+  var pendingForm = null;
+  var pendingHref = "";
+  var pendingLabel = "";
+  var pendingPerm = false;
+  var step = 1;
+
+  function resolveLabel(el) {
+    if (!el) return "";
+    if (typeof el === "string") return el.trim();
+    if (el.dataset && el.dataset.delLabel) return el.dataset.delLabel.trim();
+    if (el.querySelector) {
+      var inp = el.querySelector("input[name=programme_name], input[name=category_name], input[name=lecturer_name]");
+      if (inp && inp.value) return inp.value.trim();
+    }
+    var tr = el.closest ? el.closest("tr") : null;
+    if (tr) {
+      var tds = tr.querySelectorAll("td");
+      if (tds.length >= 4) return (tds[2].textContent + " " + tds[3].textContent).replace(/\s+/g, " ").trim().slice(0, 90);
+      if (tds.length >= 1) return tds[0].textContent.replace(/\s+/g, " ").trim().slice(0, 90);
+    }
+    return "";
+  }
+
+  function closeDd() {
+    var m = document.getElementById("ddModal");
+    if (m) m.style.display = "none";
+    pendingForm = null;
+    pendingHref = "";
+    step = 1;
+  }
+
+  function renderStep1() {
+    step = 1;
+    var box = document.getElementById("ddBox");
+    var badge = document.getElementById("ddBadge");
+    var title = document.getElementById("ddTitle");
+    var target = document.getElementById("ddTarget");
+    var desc = document.getElementById("ddDesc");
+    var nextBtn = document.getElementById("ddNextBtn");
+    box.style.borderTopColor = "#d97706";
+    badge.style.background = "#fef3c7";
+    badge.style.color = "#92400e";
+    badge.textContent = pendingPerm ? "第 1 次確認 · Step 1 of 2（永久刪除）" : "第 1 次確認 · Step 1 of 2";
+    title.textContent = pendingPerm ? "確定要永久刪除此紀錄嗎？" : "確定要刪除此項目嗎？";
+    target.textContent = pendingLabel || "選取的項目 (Selected Item)";
+    desc.textContent = pendingPerm
+      ? "此操作將永久移除資料庫紀錄與硬碟檔案。若確認無誤，請點擊右側按鈕進行第二次最終確認。"
+      : "課程刪除後會先移入 Superadmin 回收桶。若確認無誤，請點擊右側按鈕進行第二次最終確認。";
+    nextBtn.style.background = "#d97706";
+    nextBtn.style.borderColor = "#d97706";
+    nextBtn.textContent = "繼續二次確認 →";
+    document.getElementById("ddModal").style.display = "flex";
+  }
+
+  function renderStep2() {
+    step = 2;
+    var box = document.getElementById("ddBox");
+    var badge = document.getElementById("ddBadge");
+    var title = document.getElementById("ddTitle");
+    var desc = document.getElementById("ddDesc");
+    var nextBtn = document.getElementById("ddNextBtn");
+    box.style.borderTopColor = "#b91c1c";
+    badge.style.background = "#fee2e2";
+    badge.style.color = "#991b1b";
+    badge.textContent = "第 2 次最終確認 · Step 2 of 2";
+    title.textContent = pendingPerm ? "最終警告：永久刪除後無法復原！" : "最終確認：確定立即執行刪除？";
+    desc.textContent = pendingPerm
+      ? "點擊下方紅色按鈕後，資料與課綱檔案將徹底清除，無法還原。"
+      : "請再次核對上方項目名稱，點擊下方紅色按鈕即正式刪除。";
+    nextBtn.style.background = "#b91c1c";
+    nextBtn.style.borderColor = "#b91c1c";
+    nextBtn.textContent = pendingPerm ? "確認永久刪除" : "確認執行刪除";
+  }
+
+  window.openDoubleDelete = function(formOrHref, label, isPerm) {
+    pendingForm = (formOrHref && formOrHref.tagName === "FORM") ? formOrHref : null;
+    pendingHref = (typeof formOrHref === "string") ? formOrHref : "";
+    pendingLabel = label || resolveLabel(formOrHref);
+    pendingPerm = !!isPerm || !!(formOrHref && formOrHref.dataset && formOrHref.dataset.delPerm === "1");
+    renderStep1();
+    return false;
+  };
+
+  window.confirmDoubleDelete = function(target, isPerm) {
+    return window.openDoubleDelete(target, resolveLabel(target), isPerm);
+  };
+
+  function bindDdModal() {
+    var cancelBtn = document.getElementById("ddCancelBtn");
+    var nextBtn = document.getElementById("ddNextBtn");
+    var modal = document.getElementById("ddModal");
+    if (cancelBtn) cancelBtn.onclick = closeDd;
+    if (modal) modal.onclick = function(ev) { if (ev.target === modal) closeDd(); };
+    if (nextBtn) {
+      nextBtn.onclick = function() {
+        if (step === 1) {
+          renderStep2();
+          return;
+        }
+        var f = pendingForm;
+        var href = pendingHref;
+        closeDd();
+        if (f) {
+          f.dataset.doubleConfirmed = "1";
+          HTMLFormElement.prototype.submit.call(f);
+        } else if (href) {
+          window.location.href = href;
+        }
+      };
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bindDdModal);
+  } else {
+    bindDdModal();
+  }
+
+  document.addEventListener("submit", function(e) {
+    var f = e.target;
+    if (!f || f.tagName !== "FORM") return;
+    if (f.dataset && f.dataset.doubleConfirmed === "1") return;
+    var act = (f.getAttribute("action") || "").toLowerCase();
+    var actInp = f.elements ? f.elements["action"] : null;
+    var actVal = actInp ? String(actInp.value || "").toLowerCase() : "";
+    var isDel = act.indexOf("/delete") !== -1 || act.indexOf("/purge") !== -1 || actVal === "delete" || actVal === "purge";
+    if (!isDel) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    var isPerm = act.indexOf("/purge") !== -1 || actVal === "purge";
+    window.openDoubleDelete(f, resolveLabel(f), isPerm);
+  }, true);
+
+  document.addEventListener("click", function(e) {
+    var el = e.target;
+    while (el && el !== document) {
+      if (el.tagName === "A" && (el.getAttribute("href") || "").indexOf("/delete") !== -1) break;
+      if (el.hasAttribute && el.hasAttribute("data-confirm-delete")) break;
+      el = el.parentElement;
+    }
+    if (!el || el === document) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    var href = el.getAttribute("href") || "";
+    var lbl = el.getAttribute("data-del-label") || el.textContent || "";
+    var perm = el.getAttribute("data-del-perm") === "1";
+    window.openDoubleDelete(href, lbl.trim(), perm);
+  }, true);
+})();
+</script>

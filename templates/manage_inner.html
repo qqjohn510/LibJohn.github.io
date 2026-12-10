@@ -1,0 +1,1012 @@
+
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;padding:10px 14px;background:#fff;border:1px solid #e5e7eb;border-radius:10px;">
+  <span style="font-size:0.9rem;color:#374151;">Tip: The English (EN) interface is complete and recommended for daily use.</span>
+  <button type="button" class="btn btn-sm" style="margin-left:auto;background:#8B1E24;color:#fff;border:none;padding:6px 14px;border-radius:6px;cursor:pointer;font-weight:600;" onclick="document.getElementById('manageGuideModal').style.display='flex'">User Guide &amp; Notes</button>
+</div>
+<div id="manageGuideModal" onclick="if(event.target===this)this.style.display='none'" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#fff;max-width:620px;width:100%;border-radius:12px;padding:22px 24px;box-shadow:0 10px 25px rgba(0,0,0,0.2);line-height:1.6;color:#1f2937;">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e5e7eb;padding-bottom:10px;margin-bottom:14px;">
+      <h3 style="margin:0;color:#8B1E24;font-size:1.15rem;">How to Use & Important Notes</h3>
+      <button type="button" onclick="document.getElementById('manageGuideModal').style.display='none'" style="background:none;border:none;font-size:1.4rem;cursor:pointer;color:#6b7280;">&times;</button>
+    </div>
+    {% if lang == "zh" %}
+    <ul style="padding-left:20px;margin:0 0 14px 0;font-size:0.93rem;">
+      <li><strong>English Interface (EN):</strong> All department names and core course schedules are maintained in English for daily operations.</li>
+      <li><strong>Table Layout:</strong> Left columns show <strong>Dept / Term</strong> and <strong>Programme / Category</strong>; right columns show <strong>File</strong> (Preview, Download) and <strong>Action</strong> (Edit, Library <strong>Check Bib</strong>, Delete).</li>
+      <li><strong>Cross-listed Sync &amp; Notifications:</strong> Courses sharing the same code, year, semester, and lecturer sync automatically; additions, file updates, or note changes trigger a consolidated English email alert.</li>
+    </ul>
+    {% elif lang == "ms" %}
+    <ul style="padding-left:20px;margin:0 0 14px 0;font-size:0.93rem;">
+      <li><strong>Antara Muka Bahasa Inggeris (EN) Disyorkan:</strong> Nama jabatan dan rekod utama diseragamkan dalam Bahasa Inggeris untuk kegunaan harian.</li>
+      <li><strong>Struktur Lajur:</strong> Bahagian kiri diasingkan kepada <strong>Dept / Term</strong> dan <strong>Programme / Category</strong>, manakala kanan terbahagi kepada <strong>File</strong> dan <strong>Action</strong> (termasuk <strong>Check Bib</strong> untuk pustakawan).</li>
+      <li><strong>Penyegerakan &amp; Notifikasi:</strong> Kursus bersama dengan kod, tahun, semester dan pensyarah yang sama akan diselaraskan secara automatik serta menghantar ringkasan emel dalam Bahasa Inggeris.</li>
+    </ul>
+    {% else %}
+    <ul style="padding-left:20px;margin:0 0 14px 0;font-size:0.93rem;">
+      <li><strong>English (EN) Interface Recommended:</strong> Department names and core records are standardized in English; using the default EN interface is recommended for daily use.</li>
+      <li><strong>Columns &amp; Actions:</strong> The left side splits into <strong>Dept / Term</strong> and <strong>Programme / Category</strong>, while the right side splits into <strong>File</strong> (Preview, Download) and <strong>Action</strong> (Edit, Library <strong>Check Bib</strong>, Delete).</li>
+      <li><strong>Shared Sync &amp; Digest:</strong> Matching courses (code, year, semester, and lecturer) sync automatically, and updates trigger a consolidated English email digest.</li>
+    </ul>
+    {% endif %}
+    <div style="text-align:right;">
+      <button type="button" onclick="document.getElementById('manageGuideModal').style.display='none'" style="background:#8B1E24;color:#fff;border:none;padding:7px 18px;border-radius:6px;cursor:pointer;font-weight:600;">Close</button>
+    </div>
+  </div>
+</div>
+<div class="panel">
+  <h2 style="margin-top:0;color:var(--primary);">
+    {{ tr.edit_course if edit_row else tr.add_course }}
+  </h2>
+  <form method="post" action="{{ url_for('save_course') }}" enctype="multipart/form-data">
+    {% if edit_row %}
+      <input type="hidden" name="course_id" value="{{ edit_row.id }}">
+    {% endif %}
+    <div class="grid-4">
+      <div>
+        <label>{{ tr.lbl_dept_lang }}</label>
+        {% set selected_dept = edit_row.department if edit_row else (role if role in upload_roles else 'registry') %}
+        <select name="department">
+          {% for code, label, _ in departments %}
+            {% if role == 'library' or code == role %}
+              <option value="{{ code }}" {{ 'selected' if selected_dept == code }}>{{ label }}</option>
+            {% endif %}
+          {% endfor %}
+        </select>
+      </div>
+        <div>
+          <label>Combined with Dept (Optional)</label>
+          <select name="combined_dept">
+            <option value="">-- None (Single Dept) --</option>
+            {% for code, label, _ in departments %}
+              {% if code != 'library' %}
+                <option value="{{ code }}" {% if edit_row and edit_row["combined_dept"] == code %}selected{% endif %}>{{ label }}</option>
+              {% endif %}
+            {% endfor %}
+          </select>
+        </div>
+      
+      <div>
+        <label>{{ tr.lbl_year_req }}</label>
+        <input type="number" name="year" min="2000" max="2100" value="{{ edit_row.year if edit_row else current_year }}" required>
+      </div>
+      <div>
+        <label>{{ tr.lbl_sem_req }}</label>
+        <select name="semester" required style="background:#fff;color:#1f2937;">
+  <option value="">-- Select Semester --</option>
+  {% set _cs = edit_row['semester'] if edit_row else '' %}
+  {% set _mi_sems = site.custom_semesters_list if site and site.custom_semesters_list else ['1st Semester', '2nd Semester', 'Year End Break', 'Postgraduate Module'] %}
+  {% for _o in _mi_sems %}
+    <option value="{{ _o }}" {% if _cs == _o %}selected{% endif %}>{{ _o }}</option>
+  {% endfor %}
+  {% if _cs and _cs not in _mi_sems %}
+    <option value="{{ _cs }}" selected>{{ _cs }}</option>
+  {% endif %}
+</select>
+      </div>
+    </div>
+  <div style="margin-top:12px;">
+{% set cur_progs = (edit_row.programme.replace("/", ",").split(",") | map("trim") | list) if edit_row and edit_row.programme else [] %}
+<div id="stm-prog-selector" class="stm-prog-grouped" data-can-edit="{{ '1' if role else '0' }}">
+  <div class="stm-prog-toolbar">
+    <span class="stm-prog-hint" id="stm-prog-hint-text">Select one or more programmes for this course</span>
+    <div class="stm-prog-actions">
+      <span id="stm-prog-count" class="stm-prog-count">Selected: 0</span>
+      <button type="button" id="stm-prog-clear" class="stm-prog-clear-btn" style="display:none;">Clear</button>
+      {% if role %}
+      <button type="button" id="stm-prog-edit-toggle" class="stm-prog-edit-btn" title="Add, rename, or delete programmes">&#9998; Edit Programmes</button>
+      {% endif %}
+    </div>
+  </div>
+  {% if role %}
+  <div id="stm-prog-editor-bar" class="stm-prog-editor-bar" style="display:none;">
+    <div class="stm-prog-add-row">
+      <input type="text" id="stm-prog-new-name" placeholder="New programme (e.g. MA, ThM)" maxlength="32">
+      <select id="stm-prog-new-cat">
+        {% for cat in PROGRAMME_CATEGORIES %}
+        <option value="{{ cat }}">{{ cat }}</option>
+        {% endfor %}
+      </select>
+      <button type="button" id="stm-prog-add-btn" class="stm-prog-save-btn">+ Add Programme</button>
+    </div>
+    <div id="stm-prog-rename-row" class="stm-prog-rename-row" style="display:none;">
+      <span class="stm-prog-rename-lbl">Editing <strong id="stm-prog-rename-old"></strong>:</span>
+      <input type="text" id="stm-prog-rename-input" maxlength="32">
+      <select id="stm-prog-rename-cat">
+        {% for cat in PROGRAMME_CATEGORIES %}
+        <option value="{{ cat }}">{{ cat }}</option>
+        {% endfor %}
+      </select>
+      <button type="button" id="stm-prog-rename-save" class="stm-prog-save-btn">Save</button>
+      <button type="button" id="stm-prog-rename-cancel" class="stm-prog-clear-btn">Cancel</button>
+    </div>
+    <div id="stm-prog-status" class="stm-prog-status">Tip: Click a pill to rename or move category, or click &times; to delete.</div>
+  </div>
+  {% endif %}
+  <div id="stm-prog-groups-wrap">
+  {% for cat_label, plist in GROUPED_PROGRAMMES %}
+  <div class="stm-prog-group" data-cat="{{ cat_label }}">
+    <div class="stm-prog-cat">{{ cat_label }}</div>
+    <div class="stm-prog-pills">
+      {% if plist %}
+        {% for p in plist %}
+        <label class="stm-prog-chip{% if p in cur_progs %} is-checked{% endif %}" data-prog="{{ p }}" data-cat="{{ cat_label }}">
+          <input type="checkbox" name="programme" value="{{ p }}" {% if p in cur_progs %}checked{% endif %}>
+          <span class="stm-prog-chk" aria-hidden="true">&#10003;</span>
+          <span class="stm-prog-name">{{ p }}</span>
+          <span class="stm-prog-chip-tools" aria-hidden="true">
+            <button type="button" class="stm-prog-mini-edit" data-prog="{{ p }}" data-cat="{{ cat_label }}" title="Rename or change category">&#9998;</button>
+            <button type="button" class="stm-prog-mini-del" data-prog="{{ p }}" title="Delete {{ p }}">&times;</button>
+          </span>
+        </label>
+        {% endfor %}
+      {% else %}
+        <span class="stm-prog-empty">No programmes in this group yet</span>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+  </div>
+</div>
+      </div>
+  <datalist id="prog-list-manage">
+      {% for p in all_programmes %}
+        <option value="{{ p }}">
+      {% endfor %}
+    </datalist>
+    <datalist id="sem-list-manage">
+      <option value="1st Semester">
+      <option value="2nd Semester">
+  <option value="Year End Break"><option value="Postgraduate Module">
+    </datalist>
+
+    <div class="grid-3 course-title-row" style="margin-top:12px;">
+      <div>
+        <label>{{ tr.lbl_code_opt }}</label>
+        <input type="text" name="course_code" value="{{ edit_row.course_code if edit_row else '' }}" placeholder="{{ tr.lbl_code_ph }}">
+      </div>
+      <div>
+        <label>{{ tr.lbl_title_req }}</label>
+        <input type="text" name="course_title" value="{{ edit_row.course_title if edit_row else '' }}" required>
+      </div>
+      <div>
+        <label>{{ tr.lbl_type_opt }}</label>
+        <select name="course_type">
+  <option value="">-- Optional (Leave blank) --</option>
+  {% for ct in COMMON_CATEGORIES %}<option value="{{ ct }}" {% if edit_row and edit_row.course_type == ct %}selected{% endif %}>{{ ct }}</option>{% endfor %}
+  {% if edit_row and edit_row.course_type and edit_row.course_type not in COMMON_CATEGORIES %}<option value="{{ edit_row.course_type }}" selected>{{ edit_row.course_type }}</option>{% endif %}
+</select>
+    {% if site and site.enable_credits == '1' %}
+    <div style="margin-top:8px;">
+      <label>Credits</label>
+      <input type="text" name="credits" value="{{ edit_row['credits'] if edit_row and 'credits' in edit_row.keys() else '' }}" placeholder="e.g. 3">
+    </div>
+    {% endif %}
+      </div>
+    </div>
+    <datalist id="type-list-manage">
+      <option value="Core">
+      <option value="Elective">
+      
+      
+    </datalist>
+
+    <div class="form-split"><div class="form-split-left"><div class="grid-2">
+          <div>
+            <label>{{ tr.lbl_inst_name }} (Select or Type New)</label>
+            <div id="lect-picker" style="position:relative;">
+  <input id="instructor-name-input" type="hidden" name="instructor" value="{{ edit_row.instructor if edit_row else '' }}">
+  <div id="lect-tags" onclick="document.getElementById('lect-search').focus()" style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;min-height:38px;padding:4px 8px;border:1px solid #d1d5db;border-radius:6px;background:#fff;cursor:text;">
+    <input id="lect-search" type="text" autocomplete="off" placeholder="Search or select lecturers..." style="border:none;outline:none;flex:1;min-width:120px;padding:3px 2px;font-size:0.9rem;background:transparent;">
+  </div>
+  <div id="lect-dd" style="display:none;position:absolute;left:0;right:0;top:100%;z-index:50;max-height:210px;overflow-y:auto;background:#fff;border:1px solid #d1d5db;border-radius:6px;box-shadow:0 6px 16px rgba(0,0,0,0.08);margin-top:3px;"></div>
+</div>
+<script>
+(function(){
+  var all={{ COMMON_LECTURERS|tojson }}, hid=document.getElementById('instructor-name-input'), box=document.getElementById('lect-tags'), inp=document.getElementById('lect-search'), dd=document.getElementById('lect-dd');
+  if(!hid||!box||!inp||!dd) return;
+  var sel=(hid.value||'').split(/\s*(?:\/|&|,)\s*/).map(function(x){return x.trim();}).filter(Boolean);
+  function sync(){ hid.value=sel.join(' / '); }
+  function rTags(){
+    box.querySelectorAll('.lect-pill').forEach(function(e){e.remove();});
+    sel.forEach(function(n){
+      var sp=document.createElement('span'); sp.className='lect-pill'; sp.textContent=n;
+      sp.style.cssText='display:inline-flex;align-items:center;gap:4px;padding:2px 8px;background:#fef2f2;color:#7f1d1d;border:1px solid #fecaca;border-radius:999px;font-size:0.82rem;';
+      var x=document.createElement('button'); x.type='button'; x.innerHTML='&times;'; x.style.cssText='border:none;background:none;color:#991b1b;cursor:pointer;font-weight:700;padding:0 2px;line-height:1;';
+      x.onclick=function(e){ e.stopPropagation(); sel=sel.filter(function(v){return v!==n;}); sync(); rTags(); rDD(); };
+      sp.appendChild(x); box.insertBefore(sp, inp);
+    });
+    inp.placeholder=sel.length?'Add another...':'Search or select lecturers...';
+  }
+  function rDD(){
+    var q=(inp.value||'').trim().toLowerCase(), list=all.filter(function(n){ return sel.indexOf(n)===-1 && (!q || n.toLowerCase().indexOf(q)!==-1); });
+    dd.innerHTML='';
+    list.slice(0,40).forEach(function(n){
+      var d=document.createElement('div'); d.textContent=n; d.style.cssText='padding:7px 12px;cursor:pointer;font-size:0.88rem;color:#1f2937;border-bottom:1px solid #f3f4f6;';
+      d.onmouseenter=function(){d.style.background='#fef2f2';}; d.onmouseleave=function(){d.style.background='#fff';};
+      d.onmousedown=function(e){ e.preventDefault(); sel.push(n); inp.value=''; sync(); rTags(); rDD(); }; dd.appendChild(d);
+    });
+    if(q && sel.indexOf(inp.value.trim())===-1 && all.every(function(n){return n.toLowerCase()!==q;})){
+      var a=document.createElement('div'); a.textContent='+ Use "'+inp.value.trim()+'"'; a.style.cssText='padding:7px 12px;cursor:pointer;font-size:0.88rem;color:#7f1d1d;font-weight:600;background:#fff7ed;';
+      a.onmousedown=function(e){ e.preventDefault(); sel.push(inp.value.trim()); inp.value=''; sync(); rTags(); rDD(); }; dd.appendChild(a);
+    }
+    dd.style.display=dd.children.length?'block':'none';
+  }
+  inp.addEventListener('focus',rDD); inp.addEventListener('input',rDD);
+  inp.addEventListener('keydown',function(e){
+    if(e.key==='Enter'&&inp.value.trim()){ e.preventDefault(); var v=inp.value.trim(); if(sel.indexOf(v)===-1){sel.push(v);sync();rTags();} inp.value=''; rDD(); }
+    if(e.key==='Backspace'&&!inp.value&&sel.length){ sel.pop(); sync(); rTags(); rDD(); }
+  });
+  document.addEventListener('click',function(e){ if(!e.target.closest('#lect-picker')) dd.style.display='none'; });
+  rTags(); sync();
+})();
+</script>
+
+          </div>
+      </div><div class="form-split-notes">
+      <label>{{ tr.lbl_notes }}</label>
+      <textarea name="textbook_notes" placeholder="{{ tr.lbl_notes_ph }}">{{ edit_row.textbook_notes if edit_row else '' }}</textarea>
+    </div></div><div class="form-split-right">
+        <label>{{ tr.lbl_file_full }}</label>
+<input type="file" id="syllabus-file-input" name="syllabus_file" style="display:none;" onchange="handleOutlineFileChange(this)">
+<div id="outline-dropzone" style="margin-top:8px;padding:10px 12px;border:1.5px dashed #cbd5e1;border-radius:8px;background:#f8fafc;text-align:center;cursor:pointer;transition:all .15s;" onclick="document.getElementById('syllabus-file-input').click()"><div style="font-size:0.85rem;font-weight:600;color:#374151;">Drag &amp; drop file here, or click to browse</div><div id="selected-file-label" style="font-size:0.78rem;color:#6b7280;margin-top:3px;word-break:break-all;">No new file selected</div></div>
+            </div></div>
+<div id="upload-nearby-actions" style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><div id="stm-add-btn-row" style="display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;"><button class="btn btn-primary" type="submit">{{ tr.btn_save_changes if edit_row else tr.btn_add_course }}</button>{% if not edit_course %}<button type="button" id="stm-reset-add-form-btn" class="btn" onclick="window.stmResetAddCourseForm && window.stmResetAddCourseForm()" style="background:#fff;color:#374151;border:1px solid #d1d5db;padding:8px 16px;border-radius:6px;font-weight:600;cursor:pointer;">Reset</button>{% endif %}</div>
+      {% if edit_row %}
+        <a class="btn" href="{{ url_for('manage') }}">{{ tr.btn_cancel_edit }}</a>
+      {% endif %}</div></div><div style="margin-top:4px;font-size:0.78rem;color:#4b5563;">{% if edit_row and edit_row.syllabus_filename %}
+          <div style="font-size:0.8rem;color:#4b5563;margin-top:4px;">{{ tr.current_file.format(fname=edit_row.syllabus_filename) }} <button type="button" class="btn btn-sm" style="margin-left:8px;padding:2px 8px;font-size:0.76rem;color:#b91c1c;border-color:#fecaca;background:#fff;" onclick="var f=document.getElementById('remove-syllabus-form-{{ edit_row.id }}'); if(f && window.confirmDoubleDelete){ confirmDoubleDelete(f); }">Remove File</button></div></div>
+        {% endif %}
+    <div class="hint">
+      {{ tr.manage_hint.format(delay=digest_delay, email=notify_email) }}
+    </div>
+    
+  </form>
+  {% if edit_row and edit_row.syllabus_stored_name %}
+  <form id="remove-syllabus-form-{{ edit_row.id }}" method="post" action="{{ url_for('delete_course_syllabus', course_id=edit_row.id) }}" data-del-label="Outline: {{ edit_row.syllabus_filename or edit_row.syllabus_stored_name }} ({{ (edit_row.course_code ~ ' ' ~ edit_row.course_title)|trim }})" style="display:none;">
+    <input type="hidden" name="next_url" value="{{ url_for('manage', edit_id=edit_row.id) }}">
+  </form>
+  {% endif %}
+</div>
+
+<div class="panel">
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center;">
+  <form id="manage-search-form" method="get" action="{{ url_for('manage') }}" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex:1;">
+      <input type="text" name="q_course" value="{{ q_course }}" placeholder="Course code or title..." style="width:175px;">
+      <input type="text" name="q_lecturer" value="{{ q_lecturer }}" placeholder="Lecturer name..." style="width:150px;">
+      <select name="dept" style="width:155px;"><option value="">{{ tr.opt_all_depts }}</option>{% for k, v in dept_labels.items() %}<option value="{{ k }}" {% if q_dept==k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+      <input type="text" name="programme" value="{{ q_prog }}" placeholder="Programme (e.g. BD, MDiv)" style="width:175px;">
+      <select name="year" style="width:105px;"><option value="">{{ tr.opt_all_years }}</option>{% for y in avail_years %}<option value="{{ y }}" {% if q_yr==y|string %}selected{% endif %}>{{ y }}</option>{% endfor %}</select>
+      <select name="semester" style="width:135px;"><option value="">All Semesters</option>{% for _s in (site.custom_semesters_list if site and site.custom_semesters_list else ['1st Semester', '2nd Semester', 'Year End Break']) %}<option value="{{ _s }}" {% if q_sem==_s %}selected{% endif %}>{{ _s }}</option>{% endfor %}</select>
+      <select name="status" style="width:120px;"><option value="">All Status</option><option value="uploaded" {% if q_status=='uploaded' %}selected{% endif %}>Uploaded</option><option value="missing" {% if q_status=='missing' %}selected{% endif %}>Not Uploaded</option></select>
+      <button type="submit" class="btn btn-primary">{{ tr.btn_search }}</button>
+      <a href="{{ url_for('manage') }}" class="btn">{{ tr.btn_reset }}</a>
+    </form>
+</div>
+{% if role == 'library' %}
+<div id="bibBatchBar" style="position:sticky;top:8px;z-index:990;margin:4px 0 10px;padding:7px 10px;background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #8B1E24;border-radius:10px;box-shadow:0 4px 14px rgba(15,23,42,.08);display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:space-between;">
+  <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
+    <button type="button" class="btn btn-sm" style="padding:4px 8px;font-size:.76rem;white-space:nowrap;" onclick="toggleAllBibSelect(true)">Select All</button>
+    <button type="button" class="btn btn-sm" style="padding:4px 8px;font-size:.76rem;white-space:nowrap;" onclick="toggleAllBibSelect(false)">Clear</button>
+    <span id="bibSelectedCount" style="font-size:.76rem;color:#334155;font-weight:600;margin:0 2px;white-space:nowrap;">Selected: 0</span>
+    <button type="button" class="btn btn-sm" style="padding:4px 8px;font-size:.76rem;white-space:nowrap;background:#eef2ff;color:#3730a3;border-color:#c7d2fe;" onclick="runBatchBib('unread',this)">Read Unread (No Email)</button>
+    <button type="button" class="btn btn-sm" style="padding:4px 8px;font-size:.76rem;white-space:nowrap;background:#f0fdf4;color:#166534;border-color:#86efac;" onclick="runBatchBib('all',this)">Read All (No Email)</button>
+    <button type="button" class="btn btn-sm" style="padding:4px 8px;font-size:.76rem;white-space:nowrap;background:#fffbeb;color:#92400e;border-color:#fde68a;" onclick="runBatchBib('force',this)">Re-read All (No Email)</button>
+    <button type="button" class="btn btn-sm" style="padding:4px 8px;font-size:.76rem;white-space:nowrap;background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe;" onclick="runBatchBib('selected',this)">Re-read Selected</button>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-left:auto;">
+    <span id="bibBatchStatus" style="font-size:.76rem;color:#475569;"></span>
+    <button type="button" class="btn btn-sm" style="padding:4px 9px;font-size:.76rem;white-space:nowrap;background:#8B1E24;color:#fff;border-color:#8B1E24;font-weight:600;" onclick="sendSelectedBibEmail(this)">Send Selected Email</button>
+    <a href="{{ url_for('export_missing_csv') }}" class="btn btn-sm" style="padding:4px 9px;font-size:.76rem;white-space:nowrap;background:#fef3c7;color:#92400e;border-color:#fcd34d;font-weight:600;">Export Missing CSV</a>
+  </div>
+</div>
+<script>
+const getSelIds = () => Array.from(document.querySelectorAll('.bib-select-cb:checked')).map(e => parseInt(e.dataset.courseId,10)).filter(Number.isInteger);
+const updSelCnt = () => { const el = document.getElementById('bibSelectedCount'); if (el) el.textContent = 'Selected: ' + getSelIds().length; };
+const toggleAllBibSelect = ch => { document.querySelectorAll('.bib-select-cb').forEach(c => c.checked = !!ch); updSelCnt(); };
+document.addEventListener('change', e => { if (e.target?.classList?.contains('bib-select-cb')) updSelCnt(); });
+async function runBatchBib(mode, btn) {
+  const st = document.getElementById('bibBatchStatus'), payload = { mode };
+  if (mode === 'selected') { const ids = getSelIds(); if (!ids.length) return alert('Please select at least one course outline first.'); payload.course_ids = ids; }
+  const orig = btn?.textContent; if (btn) { btn.disabled = true; btn.textContent = 'Processing...'; }
+  if (st) st.textContent = 'Processing (no email sent)...';
+  try {
+    const r = await fetch('/api/batch-extract-bib', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+    const d = await r.json();
+    if (!r.ok || !d.ok) alert(d.error || 'Batch failed');
+    else { const c = d.counts||{}; if (st) st.textContent = `Done (${d.processed} files, ${d.total_items} items | M:${c.matched||0} C:${c.uncertain||0} NF:${c.not_found||0})`; setTimeout(() => location.reload(), 600); }
+  } catch (e) { alert(e); } finally { if (btn) { btn.disabled = false; btn.textContent = orig; } }
+}
+async function sendSelectedBibEmail(btn) {
+  const ids = getSelIds(); if (!ids.length) return alert('Please select at least one course outline before sending a notification.');
+  if (!confirm(`Send notification email (with CSV attachment) for these ${ids.length} selected course(s) to the Library?`)) return;
+  const st = document.getElementById('bibBatchStatus'), orig = btn?.textContent;
+  if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+  if (st) st.textContent = 'Sending email...';
+  try {
+    const r = await fetch('/api/send-selected-bib-email', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({course_ids:ids}) });
+    const d = await r.json();
+    if (!r.ok || !d.ok) alert(d.error || 'Send failed');
+    else { const msg = `Sent ${d.sent_courses} course(s), ${d.attachments} CSV(s) -> ${(d.to||[]).join(', ')}`; if (st) st.textContent = msg; alert(msg); }
+  } catch (e) { alert(e); } finally { if (btn) { btn.disabled = false; btn.textContent = orig; } }
+}
+document.addEventListener('DOMContentLoaded', () => {
+  const box = document.getElementById('manage-results-container');
+  if (box && window.MutationObserver) {
+    new MutationObserver(() => updSelCnt()).observe(box, { childList: true, subtree: true });
+  }
+});
+</script>
+{% else %}
+<div style="display:flex;justify-content:flex-end;margin:4px 0 8px;">
+  <a href="{{ url_for('export_missing_csv') }}" class="btn btn-sm" style="padding:4px 9px;font-size:.76rem;white-space:nowrap;background:#fef3c7;color:#92400e;border-color:#fcd34d;font-weight:600;">Export Missing CSV</a>
+</div>
+{% endif %}
+<div style="margin-top:4px;">
+<div id="manage-results-container">
+{% if not grouped_manage %}<div style="padding:18px;text-align:center;color:#6b7280;font-size:0.92rem;">No matching courses found.</div>{% endif %}
+{% for dept_key, yrs_map in grouped_manage.items() %}
+<details {% if loop.first or q_kw or q_course or q_lecturer or q_dept or q_yr or q_status or q_prog or q_sem %}open{% endif %} style="border:1px solid #d1d5db;border-radius:10px;margin-bottom:14px;background:#fff;overflow:hidden;">
+  <summary style="padding:12px 16px;font-weight:700;font-size:1.02rem;cursor:pointer;background:#f3f4f6;color:#7f1d1d;">{% set dn = namespace(t=0, m=0) %}{% for _y, _sm in yrs_map.items() %}{% for _s, _rs in _sm.items() %}{% set dn.t = dn.t + (_rs|length) %}{% for _r in _rs %}{% if not _r["syllabus_file"] %}{% set dn.m = dn.m + 1 %}{% endif %}{% endfor %}{% endfor %}{% endfor %}{{ dept_labels.get(dept_key, dept_key) }} <span style="font-weight:500;font-size:0.88rem;color:#4b5563;">({{ dn.t }})</span></summary>
+  <div style="padding:12px 14px;">
+  {% for yr, sems_map in yrs_map.items() %}
+    <details {% if loop.first or q_kw or q_course or q_lecturer or q_dept or q_yr or q_status or q_prog or q_sem %}open{% endif %} style="border:1px solid #e5e7eb;border-radius:8px;margin-bottom:10px;background:#fafafa;">
+      <summary style="padding:9px 14px;font-weight:700;cursor:pointer;background:#f9fafb;border-radius:8px;">{% set yn = namespace(t=0) %}{% for _s, _rs in sems_map.items() %}{% set yn.t = yn.t + (_rs|length) %}{% endfor %}{{ yr }} ({{ yn.t }})</summary>
+      <div style="padding:10px 12px;">
+      {% for sem, courses in sems_map.items() %}
+        <details {% if loop.first or q_kw or q_course or q_lecturer or q_dept or q_yr or q_status or q_prog or q_sem %}open{% endif %} style="border:1px solid #eceff3;border-radius:6px;margin-bottom:8px;background:#fff;">
+          <summary style="padding:7px 12px;font-weight:600;font-size:0.92rem;cursor:pointer;color:#374151;">{% set sc = namespace(u=0) %}{% for _c in courses %}{% if _c["syllabus_stored_name"] %}{% set sc.u = sc.u + 1 %}{% endif %}{% endfor %}{{ sem }} ({{ courses|length }} · <span style="color:#15803d;">Uploaded: {{ sc.u }}</span> · <span style="color:#b45309;">Not uploaded: {{ courses|length - sc.u }}</span>)</summary>
+          <div style="overflow-x:auto;padding-top:4px;">
+            <table>
+              <thead>
+        <tr>
+          <th style="width:118px;">Dept / Term</th>
+          <th style="width:82px;">Code</th>
+          <th style="min-width:250px;">Course &amp; Programme</th>
+          <th style="width:150px;">Instructor</th>
+          <th style="width:285px;">Syllabus File &amp; Bib</th>
+          <th style="width:126px;">Course Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in courses %}
+          {% set can_edit = (role == 'library') or (r.department == role) %}
+          <tr>
+            <td>
+              <div style="font-size:0.78rem;color:#6b7280;">{{ 'In Campus' if r['department'] == 'registry' else dept_labels.get(r['department'], r['department']) }}</div>
+              <div style="margin-top:2px;white-space:nowrap;"><strong>{{ r.year }}</strong> · {{ r.semester }}</div>
+            </td>
+            <td style="white-space:nowrap;"><strong>{{ r.course_code or '—' }}</strong></td>
+            <td>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+                <strong>{{ r.course_title }}</strong>
+                {% if r.programme %}<span style="padding:1px 6px;border-radius:4px;background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;font-size:0.76rem;font-weight:600;">{{ r.programme }}</span>{% endif %}
+                {% if r.course_type %}<span style="padding:1px 6px;border-radius:4px;background:#f0fdf4;color:#166534;border:1px solid #bbf7d0;font-size:0.76rem;">{{ r.course_type }}</span>{% endif %}
+                {% set cdept = (r["combined_dept"] if "combined_dept" in r.keys() else "") %}
+                {% if cdept and cdept != r["department"] %}<span style="display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:600;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;">Combined: {{ dept_labels.get(cdept, cdept) }}</span>{% endif %}
+              </div>
+              {% if r.textbook_notes %}
+                <div style="font-size:0.8rem;color:#374151;margin-top:4px;white-space:pre-line;">{{ tr.notes_prefix }}{{ r.textbook_notes }}</div>
+              {% endif %}
+            </td>
+            <td>
+              <div style="font-size:0.88rem;color:#374151;">
+                <span>{{ r.instructor or '-' }}</span>
+              </div>
+            </td>
+            <td style="background:#fafafa;border-left:1px solid #e5e7eb;border-right:1px solid #e5e7eb;">
+              <div style="display:flex;flex-direction:column;gap:6px;">
+                <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;">
+                  {% if r.syllabus_stored_name %}
+                    <span class="badge st-Ready">Uploaded</span>
+                  {% else %}
+                    <span class="badge st-Pending">{{ tr.not_uploaded }}</span>
+                  {% endif %}
+                  {% if (r.prep_status or '') == 'Ready' %}
+                    <span style="padding:1px 7px;border-radius:999px;font-size:0.74rem;font-weight:600;background:#dcfce7;color:#166534;border:1px solid #bbf7d0;">Library Books Ready</span>
+                  {% endif %}
+                  {% if r.koha_url %}
+                    <a href="{{ r.koha_url }}" target="_blank" rel="noopener" style="font-size:0.76rem;color:#1d4ed8;font-weight:600;text-decoration:underline;">Koha Reading List &nearr;</a>
+                  {% endif %}
+                  {% if r.library_note %}
+                    <span style="font-size:0.75rem;color:#4b5563;">({{ r.library_note }})</span>
+                  {% endif %}
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
+                  {% if r.syllabus_stored_name %}
+                    <button type="button" class="btn btn-sm" style="background:#fdf2f2;color:#8B1E24;border-color:#f3c6c8;" onclick="openPreviewModal('{{ url_for('preview_file', stored_name=r.syllabus_stored_name) }}')">Preview</button>
+                    <a class="btn btn-sm" href="{{ url_for('download_file', stored_name=r.syllabus_stored_name) }}">{{ tr.btn_download }}</a>
+                    {% if can_edit %}<form method="post" action="{{ url_for('delete_course_syllabus', course_id=r.id) }}" data-del-label="Outline: {{ r.syllabus_filename or r.syllabus_stored_name }} ({{ (r.course_code ~ ' ' ~ r.course_title)|trim }})" onsubmit="return window.confirmDoubleDelete ? confirmDoubleDelete(this) : false;" style="display:inline;margin:0;"><input type="hidden" name="next_url" value="{{ request.full_path }}"><button type="submit" class="btn btn-sm" style="color:#b91c1c;border-color:#fecaca;background:#fff;" title="Remove uploaded outline only (keep course)">Remove</button></form>{% endif %}
+                  {% else %}
+                    <span style="color:#9ca3af;font-size:0.82rem;">-</span>
+                  {% endif %}
+                  {% if r.syllabus_stored_name and role == 'library' %}
+                    <input type="checkbox" class="bib-select-cb" data-course-id="{{ r.id }}" title="Select for batch bibliography action" style="width:15px;height:15px;cursor:pointer;margin-left:2px;"><button type="button" class="btn btn-sm" onclick="toggleBibCheck({{ r.id }}, this)" title="Mark or unmark library bibliography check status" style="border:1px solid {{ '#86efac' if r.prep_status=='Ready' else '#cbd5e1' }};background:{{ '#dcfce7' if r.prep_status=='Ready' else '#fff' }};color:{{ '#166534' if r.prep_status=='Ready' else '#475569' }};">{{ '✓ Checked' if r.prep_status=='Ready' else 'Check Bib' }}</button>{% set bib_cnt = (auto_bib_counts or {}).get(r.syllabus_stored_name) %}<button type="button" class="btn btn-sm" onclick="extractBib({{ r.id }}, this)" title="Extract &amp; view bibliography items from uploaded syllabus" style="border:1px solid {{ '#86efac' if bib_cnt is not none else '#c7d2fe' }}!important;background:{{ '#dcfce7' if bib_cnt is not none else '#eef2ff' }}!important;color:{{ '#166534' if bib_cnt is not none else '#3730a3' }}!important;">{{ ('✓ Bib (' ~ bib_cnt ~ ')') if bib_cnt is not none else 'Extract Bib' }}</button>
+                  {% elif r.syllabus_stored_name and r.prep_status == 'Ready' %}
+                    <span style="font-size:0.78rem;color:#166534;font-weight:600;">✓ Checked</span>
+                  {% endif %}
+                </div>
+              </div>
+            </td>
+            <td>
+              <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
+                {% if can_edit %}<a class="btn btn-sm" href="{{ url_for('manage', edit_id=r.id) }}" title="Edit course info or replace syllabus">{{ tr.btn_edit }}</a>{% endif %}
+                {% if can_edit %}<form method="post" action="{{ url_for('delete_course', course_id=r.id) }}" data-del-label="{{ (r.course_code ~ ' ' ~ r.course_title)|trim }}" onsubmit="return window.confirmDoubleDelete ? confirmDoubleDelete(this) : false;" style="display:inline;margin:0;"><button type="submit" class="btn btn-sm" style="color:#b91c1c;border-color:#fecaca;background:#fff;" title="Delete entire course record">Delete</button></form>{% endif %}
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+            </table>
+          </div>
+        </details>
+      {% endfor %}
+      </div>
+    </details>
+  {% endfor %}
+  </div>
+</details>
+{% endfor %}
+</div>
+</div>
+{% if session.get("role") == "library" %}
+<div id="superadmin-console" class="panel" style="margin-top:24px;border:1px solid #d1d5db;">
+  <h3 style="margin:0 0 12px 0;color:#7f1d1d;">Superadmin Management Console</h3>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid #e5e7eb;padding-bottom:10px;margin-bottom:14px;">
+    <button type="button" class="btn btn-sm sa-tab" data-tab="sa-users">Users ({{ all_users|length }})</button>
+    <button type="button" class="btn btn-sm sa-tab" data-tab="sa-progs">Programmes ({{ COMMON_PROGRAMMES|length }})</button>
+    <button type="button" class="btn btn-sm sa-tab" data-tab="sa-cats">Categories ({{ COMMON_CATEGORIES|length }})</button>
+    <button type="button" class="btn btn-sm sa-tab" data-tab="sa-lects">Lecturers ({{ COMMON_LECTURERS|length }})</button>
+      <button type="button" class="btn btn-sm sa-tab" data-tab="sa-rollover">Term Rollover</button>
+      <button type="button" class="btn btn-sm sa-tab" data-tab="sa-batch" style="font-weight:600;color:#7f1d1d;">Batch Import</button>
+      <button type="button" class="btn btn-sm sa-tab" data-tab="sa-trash">Trash ({{ trash_courses|length }})</button>
+      <button type="button" class="btn btn-sm sa-tab" data-tab="sa-logs">Audit Logs</button>
+      <button type="button" class="btn btn-sm sa-tab" data-tab="sa-depts">Departments ({{ all_departments_rows|length }})</button>
+      <button type="button" class="btn btn-sm sa-tab" data-tab="sa-site">Site Settings</button>
+      <button type="button" class="btn btn-sm sa-tab" data-tab="sa-localcat">Local Catalog CSV</button>
+  </div>
+    <div id="sa-localcat" class="sa-pane" style="display:none;">
+    <p style="margin:0 0 10px;font-size:0.86rem;color:#475569;">
+      For seminaries without a public OPAC or SRU endpoint: upload a UTF-8 CSV/TSV export of your library holdings
+      (headers: <code>title, author, isbn, call_number, location, publisher, year</code>) and select
+      <strong>Local Offline Catalog CSV</strong> in <em>Site Settings &rarr; Library ILS Mode</em>.
+    </p>
+    <form method="post" action="/manage/catalog-import" enctype="multipart/form-data" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+      <input type="hidden" name="action" value="upload">
+      <input type="file" name="catalog_csv" accept=".csv,.tsv,.txt" required style="max-width:290px;">
+      <select name="replace_mode" style="max-width:210px;">
+        <option value="replace">Replace existing snapshot</option>
+        <option value="append">Append to existing snapshot</option>
+      </select>
+      <button type="submit" class="btn btn-primary">Upload Catalog CSV</button>
+    </form>
+    <form method="post" action="/manage/catalog-import" style="margin-top:10px;" onsubmit="return confirm('Clear all imported offline catalog records?');">
+      <input type="hidden" name="action" value="clear">
+      <button type="submit" class="btn btn-sm" style="color:#991b1b;border-color:#fecaca;">Clear Local Catalog Snapshot</button>
+    </form>
+  </div>
+  <div id="sa-depts" class="sa-pane" style="display:none;">
+    <div style="margin-bottom:12px;">
+      <strong style="font-size:1rem;color:#8B1E24;">Academic Departments &amp; Divisions</strong>
+      <div style="font-size:0.84rem;color:#4b5563;">Add, rename, or reorder departments. Changes apply immediately to upload forms, filters, and user roles.</div>
+    </div>
+    <form method="post" action="/manage/departments" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;background:#f9fafb;padding:12px;border:1px solid #e5e7eb;border-radius:8px;margin-bottom:14px;">
+      <input type="hidden" name="action" value="add">
+      <div><label>Dept Code (slug)</label><input type="text" name="dept_code" placeholder="e.g. biblical" style="width:150px;" required></div>
+      <div style="flex:1;min-width:220px;"><label>Display Name</label><input type="text" name="dept_label" placeholder="e.g. Biblical Studies" required></div>
+      <div><label>Sort Order</label><input type="number" name="sort_order" value="55" style="width:85px;"></div>
+      <button type="submit" class="btn btn-primary">+ Add Department</button>
+    </form>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead><tr><th style="width:140px;">Code</th><th>Display Name &amp; Sort Order</th><th style="width:90px;text-align:right;">Action</th></tr></thead>
+        <tbody>
+          {% for d in all_departments_rows %}
+          <tr>
+            <td><code>{{ d.code }}</code></td>
+            <td>
+              <form method="post" action="/manage/departments" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                <input type="hidden" name="action" value="update">
+                <input type="hidden" name="dept_code" value="{{ d.code }}">
+                <input type="text" name="dept_label" value="{{ d.label }}" style="min-width:210px;flex:1;" required>
+                <input type="number" name="sort_order" value="{{ d.sort_order }}" style="width:78px;" title="Sort Order">
+                <button type="submit" class="btn btn-sm">Save</button>
+              </form>
+            </td>
+            <td style="text-align:right;">
+              {% if d.code == 'library' %}
+                <span style="font-size:0.78rem;color:#6b7280;">System</span>
+              {% else %}
+                <form method="post" action="/manage/departments" style="display:inline;" onsubmit="return confirm('Delete department {{ d.code }}?');">
+                  <input type="hidden" name="action" value="delete">
+                  <input type="hidden" name="dept_code" value="{{ d.code }}">
+                  <button type="submit" class="btn btn-sm" style="color:#991b1b;border-color:#fecaca;background:#fef2f2;">Delete</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div id="sa-site" class="sa-pane" style="display:none;">
+    <form method="post" action="/manage/site-settings">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px 14px;">
+        <div><label style="font-size:0.8rem;font-weight:600;">Institution Name</label><input type="text" name="institution_name" value="{{ site.institution_name }}" required></div>
+        <div><label style="font-size:0.8rem;font-weight:600;">Library Name</label><input type="text" name="library_name" value="{{ site.library_name }}" required></div>
+        <div><label style="font-size:0.8rem;font-weight:600;">Portal Title</label><input type="text" name="portal_title" value="{{ site.portal_title }}"></div>
+        <div><label style="font-size:0.8rem;font-weight:600;">Public Base URL</label><input type="text" name="public_base_url" value="{{ site.public_base_url }}" placeholder="https://syllabus.example.edu"></div>
+        <div><label style="font-size:0.8rem;font-weight:600;">Library ILS Mode</label>
+          <select name="ils_mode">
+            <option value="koha_opac" {% if site.ils_mode == 'koha_opac' %}selected{% endif %}>Koha OPAC (Web Search)</option>
+            <option value="koha_rest" {% if site.ils_mode == 'koha_rest' %}selected{% endif %}>Koha REST API</option>
+            <option value="sru" {% if site.ils_mode == 'sru' %}selected{% endif %}>Standard SRU / Z39.50</option>
+            <option value="local_csv" {% if site.ils_mode == 'local_csv' %}selected{% endif %}>Local Offline Catalog CSV (No OPAC)</option>
+            <option value="no_opac" {% if site.ils_mode in ('no_opac', 'ai_only') %}selected{% endif %}>Reading List Only (No Catalog Check)</option>
+          </select>
+        </div>
+        <div><label style="font-size:0.8rem;font-weight:600;">Library OPAC URL</label><input type="text" name="opac_url" value="{{ site.opac_url }}" placeholder="https://opac.example.edu"></div>
+        <div><label style="font-size:0.8rem;font-weight:600;">Recommendation Portal URL</label><input type="text" name="recommend_url" value="{{ site.recommend_url }}"></div>
+        <div><label style="font-size:0.8rem;font-weight:600;">Mail Notification Mode</label>
+          <select name="mail_mode">
+            <option value="digest" {% if site.mail_mode == 'digest' %}selected{% endif %}>Consolidated Digest (180s)</option>
+            <option value="instant" {% if site.mail_mode == 'instant' %}selected{% endif %}>Instant Email per Update</option>
+            <option value="web_only" {% if site.mail_mode == 'web_only' %}selected{% endif %}>Web Queue Only (No SMTP)</option>
+          </select>
+        </div>
+        <div><label style="font-size:0.8rem;font-weight:600;">Primary Library Email</label><input type="email" name="contact_email" value="{{ site.contact_email }}"></div>
+        <div><label style="font-size:0.8rem;font-weight:600;">CC Library Email</label><input type="email" name="contact_cc" value="{{ site.contact_cc }}"></div>
+        <div><label style="font-size:0.8rem;font-weight:600;">System Sender (Mail From)</label><input type="email" name="mail_from" value="{{ site.mail_from }}"></div>
+        <div><label style="font-size:0.8rem;font-weight:600;">Custom Logo URL (blank = default)</label><input type="text" name="logo_url" value="{{ site.logo_url }}"></div>
+        <div style="grid-column:1/-1;"><label style="font-size:0.8rem;font-weight:600;">Academic Terms / Semesters (comma-separated)</label><input type="text" name="custom_semesters" value="{{ site.custom_semesters }}"></div>
+        <div style="grid-column:1/-1;"><label style="font-size:0.8rem;font-weight:600;">Footer Copyright / Fair-Use Notice (optional)</label><input type="text" name="copyright_notice" value="{{ site.copyright_notice }}" placeholder="e.g., Course outlines are provided for enrolled students under academic fair use."></div>
+      </div>
+
+      <div style="margin-top:12px;padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;">
+        <strong style="font-size:0.83rem;color:#334155;">Feature Toggles &amp; Languages:</strong>
+        <label style="font-size:0.84rem;display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+          <input type="checkbox" name="enable_lecturer_code" value="1" {% if site.enable_lecturer_code == '1' %}checked{% endif %}>
+          <span>Lecturer Code Field</span>
+        </label>
+        <label style="font-size:0.84rem;display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+          <input type="checkbox" name="enable_credits" value="1" {% if site.enable_credits == '1' %}checked{% endif %}>
+          <span>Course Credits Field</span>
+        </label>
+        <label style="font-size:0.84rem;display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+          <input type="checkbox" name="allow_public_download" value="1" {% if site.allow_public_download == '1' %}checked{% endif %}>
+          <span>Allow Public File Download</span>
+        </label>
+        <span style="color:#cbd5e1;">|</span>
+        <label style="font-size:0.84rem;display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+          <input type="checkbox" name="enabled_languages" value="en" {% if 'en' in site.enabled_languages_list %}checked{% endif %}> EN
+        </label>
+        <label style="font-size:0.84rem;display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+          <input type="checkbox" name="enabled_languages" value="zh" {% if 'zh' in site.enabled_languages_list %}checked{% endif %}> 中文
+        </label>
+        <label style="font-size:0.84rem;display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+          <input type="checkbox" name="enabled_languages" value="ms" {% if 'ms' in site.enabled_languages_list %}checked{% endif %}> BM
+        </label>
+      </div>
+
+      <div style="margin-top:12px;"><button type="submit" class="btn btn-primary">Save Site Settings</button></div>
+    </form>
+  </div>
+  <div id="sa-users" class="sa-pane">
+    <form method="post" action="/manage/users" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;" autocomplete="off">
+      <input type="hidden" name="action" value="save">
+      <input id="u-name" type="text" name="username" placeholder="Username (e.g. john_tee)" required style="max-width:170px;">
+      <select id="u-dept" name="department" style="max-width:190px;">{% for k, v in dept_labels.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>
+      <select id="u-role" name="user_role" style="max-width:175px;">
+        <option value="editor">Editor (Dept Only)</option><option value="admin">Admin (All Depts)</option><option value="superadmin">Superadmin (Full)</option><option value="viewer">Viewer (Read-only)</option>
+      </select>
+      <input id="u-pwd" type="text" name="password" placeholder="Password (blank=keep)" style="max-width:175px;">
+      <button type="submit" class="btn btn-primary">Save User</button>
+    </form>
+    <table><thead><tr><th>Username</th><th>Department</th><th>Role</th><th>Action</th></tr></thead><tbody>
+    {% for u in all_users %}<tr><td><strong>{{ u.username }}</strong></td><td>{{ dept_labels.get(u.department, u.department) }}</td><td><span style="padding:2px 8px;border-radius:999px;font-size:0.78rem;font-weight:600;background:{{ '#fef2f2' if u.user_role=='superadmin' else ('#eff6ff' if u.user_role=='admin' else ('#f0fdf4' if u.user_role=='editor' else '#f3f4f6')) }};color:{{ '#991b1b' if u.user_role=='superadmin' else ('#1d4ed8' if u.user_role=='admin' else ('#166534' if u.user_role=='editor' else '#4b5563')) }};">{{ u.user_role|upper }}</span></td><td><button type="button" class="btn btn-sm" onclick="document.getElementById('u-name').value='{{ u.username }}';document.getElementById('u-dept').value='{{ u.department }}';document.getElementById('u-role').value='{{ u.user_role }}';document.getElementById('u-pwd').value='';document.getElementById('u-name').focus();">Edit</button>{% if u.username != "library" %} <form method="post" action="/manage/users" data-del-label="User: {{ u.username }}" onsubmit="return window.confirmDoubleDelete ? confirmDoubleDelete(this) : false;" style="display:inline;"><input type="hidden" name="action" value="delete"><input type="hidden" name="uid" value="{{ u.id }}"><button type="submit" class="btn btn-sm" style="color:#b91c1c;">Delete</button></form>{% endif %}</td></tr>{% endfor %}
+    </tbody></table>
+  </div>
+
+<div id="sa-progs" class="sa-pane" style="display:none;">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <form method="post" action="/manage/programmes" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input type="hidden" name="action" value="add">
+        <input type="text" name="programme_name" placeholder="New programme (e.g. MA)" required style="max-width:190px;">
+        <select name="category" style="max-width:195px;">
+          {% for cat in PROGRAMME_CATEGORIES %}
+          <option value="{{ cat }}">{{ cat }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-primary btn-sm">Add Programme</button>
+      </form>
+      <input type="text" placeholder="Filter programmes..." oninput="saFilter(this,'sa-progs-list')" style="max-width:200px;">
+    </div>
+    <div id="sa-progs-list" style="display:flex;flex-direction:column;gap:10px;max-height:280px;overflow-y:auto;padding:4px 0;">
+      {% for cat in PROGRAMME_CATEGORIES %}
+      <div style="border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;background:#fafafa;">
+        <div style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#6b7280;margin-bottom:6px;">{{ cat }}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+          {% set ns = namespace(cnt=0) %}
+          {% for pg in PROGRAMMES_WITH_CAT if pg.category == cat %}
+            {% set ns.cnt = ns.cnt + 1 %}
+            <div class="sa-pill" data-name="{{ pg.name|lower }}" style="display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border:1px solid #d1d5db;border-radius:999px;background:#fff;font-size:0.84rem;">
+              <strong style="color:#1f2937;">{{ pg.name }}</strong>
+              <form method="post" action="/manage/programmes" style="display:inline;margin:0;">
+                <input type="hidden" name="action" value="set_category">
+                <input type="hidden" name="programme_name" value="{{ pg.name }}">
+                <select name="category" onchange="this.form.submit()" title="Move to category" style="width:auto;padding:1px 4px;font-size:0.72rem;border:1px solid #e5e7eb;border-radius:4px;background:#f9fafb;color:#4b5563;cursor:pointer;">
+                  {% for copt in PROGRAMME_CATEGORIES %}
+                  <option value="{{ copt }}" {% if copt == pg.category %}selected{% endif %}>{{ copt }}</option>
+                  {% endfor %}
+                </select>
+              </form>
+              <form method="post" action="/manage/programmes" data-del-label="Programme: {{ pg.name }}" onsubmit="return window.confirmDoubleDelete ? confirmDoubleDelete(this) : false;" style="display:inline;margin:0;">
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="programme_name" value="{{ pg.name }}">
+                <button type="submit" title="Delete {{ pg.name }}" style="border:none;background:none;color:#b91c1c;cursor:pointer;font-weight:700;padding:0 2px;line-height:1;">&times;</button>
+              </form>
+            </div>
+          {% endfor %}
+          {% if ns.cnt == 0 %}
+            <span style="font-size:0.78rem;color:#9ca3af;font-style:italic;">No programmes in this category</span>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <div id="sa-cats" class="sa-pane" style="display:none;">
+    <form method="post" action="/manage/categories" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+      <input type="hidden" name="action" value="add"><input type="text" name="category_name" placeholder="New category (e.g. Audit)" required style="max-width:220px;"><button type="submit" class="btn btn-primary">+ Add</button>
+    </form>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;">
+    {% for ct in COMMON_CATEGORIES %}
+      <form method="post" action="/manage/categories" data-del-label="Category: {{ ct }}" onsubmit="return window.confirmDoubleDelete ? confirmDoubleDelete(this) : false;" style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border:1px solid #d1d5db;border-radius:999px;background:#f9fafb;font-size:0.85rem;">
+        <input type="hidden" name="action" value="delete"><input type="hidden" name="category_name" value="{{ ct }}"><span>{{ ct }}</span><button type="submit" style="border:none;background:none;color:#b91c1c;cursor:pointer;font-weight:700;padding:0 2px;">&times;</button>
+      </form>
+    {% endfor %}
+    </div>
+  </div>
+  <div id="sa-lects" class="sa-pane" style="display:none;">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-bottom:10px;">
+      <form method="post" action="/manage/lecturers" style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input type="hidden" name="action" value="add"><input type="text" name="lecturer_name" placeholder="New lecturer (no honorifics)" required style="max-width:230px;"><button type="submit" class="btn btn-primary">+ Add</button>
+      </form>
+      <input type="text" placeholder="Filter lecturers..." oninput="saFilter(this,'sa-lects-list')" style="max-width:200px;">
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;padding:8px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;font-size:0.83rem;color:#475569;">
+      <span>💡 <strong>Merge Duplicate Lecturers</strong> &amp; <strong>Link Bilingual Aliases</strong> have been consolidated into <strong>📚 Course &amp; Lecturer Catalog</strong>.</span>
+    </div>
+<div id="sa-lects-list" style="display:flex;flex-wrap:wrap;gap:6px;max-height:160px;overflow-y:auto;padding:4px 0;">
+    {% for lc in COMMON_LECTURERS %}
+      <form class="sa-pill" data-name="{{ lc|lower }}" method="post" action="/manage/lecturers" data-del-label="Lecturer: {{ lc }}" onsubmit="return window.confirmDoubleDelete ? confirmDoubleDelete(this) : false;" style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border:1px solid #d1d5db;border-radius:999px;background:#f9fafb;font-size:0.85rem;">
+        <input type="hidden" name="action" value="delete"><input type="hidden" name="lecturer_name" value="{{ lc }}"><span>{{ lc }}</span><button type="submit" style="border:none;background:none;color:#b91c1c;cursor:pointer;font-weight:700;padding:0 2px;">&times;</button>
+      </form>
+    {% endfor %}
+    </div>
+  </div>
+  
+  <div id="sa-rollover" class="sa-pane" style="display:none;">
+    <p style="margin:0 0 10px 0;font-size:0.88rem;color:#4b5563;">Copy course list to a new academic year (keeps code, title, programme &amp; lecturer; clears outline files; skips duplicates).</p>
+    <form method="post" action="/manage/rollover" onsubmit="return confirm('Copy courses to the target year?');" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <select name="dept" style="max-width:200px;"><option value="ALL">All Departments</option>{% for k, v in dept_labels.items() %}{% if k != "library" %}<option value="{{ k }}">{{ v }}</option>{% endif %}{% endfor %}</select>
+      <input type="number" name="from_year" value="2026" min="2020" max="2040" required style="max-width:100px;" placeholder="From">
+      <span>&rarr;</span>
+      <input type="number" name="to_year" value="2027" min="2020" max="2040" required style="max-width:100px;" placeholder="To">
+      <select name="semester" style="max-width:160px;"><option value="ALL">All Semesters</option>{% for _s in (site.custom_semesters_list if site and site.custom_semesters_list else ['1st Semester', '2nd Semester', 'Year End Break']) %}<option value="{{ _s }}">{{ _s }}</option>{% endfor %}</select>
+      <button type="submit" class="btn btn-primary">Copy Courses</button>
+    </form>
+  </div>
+  <div id="sa-trash" class="sa-pane" style="display:none;">
+    {% if not trash_courses %}<p style="color:#6b7280;margin:0;">Trash is empty.</p>{% else %}
+    <div style="max-height:260px;overflow-y:auto;"><table><thead><tr><th>Deleted At</th><th>By</th><th>Dept</th><th>Course</th><th>Action</th></tr></thead><tbody>
+    {% for t in trash_courses %}<tr><td>{{ t.deleted_at[:16] }}</td><td>{{ t.deleted_by }}</td><td>{{ dept_labels.get(t.department, t.department) }}</td><td><strong>{{ t.course_code }}</strong> {{ t.course_title }} ({{ t.year }})</td><td><form method="post" action="/manage/trash/restore/{{ t.id }}" style="display:inline;"><button class="btn btn-sm" style="color:#15803d;">Restore</button></form> <form method="post" action="/manage/trash/purge/{{ t.id }}" data-del-label="{{ (t.course_code ~ ' ' ~ t.course_title ~ ' (' ~ t.year ~ ')')|trim }}" data-del-perm="1" onsubmit="return window.confirmDoubleDelete ? confirmDoubleDelete(this) : false;" style="display:inline;"><button class="btn btn-sm" style="color:#b91c1c;">Purge</button></form></td></tr>{% endfor %}
+    </tbody></table></div>{% endif %}
+  </div>
+  <div id="sa-logs" class="sa-pane" style="display:none;">
+    <input type="text" placeholder="Filter logs (user, action, course)..." oninput="var q=this.value.toLowerCase();document.querySelectorAll('#sa-logs tbody tr').forEach(function(r){r.style.display=(!q||r.textContent.toLowerCase().indexOf(q)!==-1)?'':'none';});" style="max-width:260px;margin-bottom:8px;">
+    <div style="max-height:260px;overflow-y:auto;"><table><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Target</th><th>Detail</th></tr></thead><tbody>
+    {% for lg in audit_logs %}<tr><td style="white-space:nowrap;">{{ lg.created_at }}</td><td><strong>{{ lg.actor }}</strong></td><td>{{ lg.action }}</td><td>{{ lg.target }}</td><td style="color:#6b7280;">{{ lg.detail }}</td></tr>{% endfor %}
+    </tbody></table></div>
+  </div>
+
+  <div id="sa-batch" class="sa-pane" style="display:none;">
+    <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:0.87rem;color:#7f1d1d;">
+      <strong>Batch Upload &amp; Auto-Parse Past Syllabi:</strong> Select multiple <code>PDF / DOCX / TXT</code> files, a full folder, or a <code>.zip</code> archive. The system automatically detects year, semester, department, programme, course code, title, and lecturer, adds or attaches them to existing courses, and queues background bibliography extraction &amp; Koha matching.
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:12px;">
+      <div>
+        <label style="display:block;font-size:0.8rem;font-weight:600;margin-bottom:4px;">Email Notification Mode</label>
+        <select id="bi-notify" style="width:100%;">
+          <option value="silent" selected>🔕 Silent Mode (0 emails — recommended for historical imports)</option>
+          <option value="summary">📧 Send 1 summary email after batch completes</option>
+          <option value="digest">🔔 Include in standard 3-minute digest queue</option>
+        </select>
+      </div>
+      <div>
+        <label style="display:block;font-size:0.8rem;font-weight:600;margin-bottom:4px;">Department / Language</label>
+        <select id="bi-dept" style="width:100%;">
+          <option value="AUTO" selected>✨ AI Auto-Detect from content &amp; programme</option>
+          {% for k, v in dept_labels.items() %}{% if k != "library" %}<option value="{{ k }}">{{ v }}</option>{% endif %}{% endfor %}
+        </select>
+      </div>
+      <div>
+        <label style="display:block;font-size:0.8rem;font-weight:600;margin-bottom:4px;">Default Archive Status</label>
+        <select id="bi-status" style="width:100%;">
+          <option value="Ready">Ready (Archived — past syllabi, excluded from current acquisitions)</option>
+          <option value="Pending" selected>Pending (Needs review — upcoming term acquisitions)</option>
+        </select>
+      </div>
+      <div>
+        <label style="display:block;font-size:0.8rem;font-weight:600;margin-bottom:4px;">Fallback Year (if not found in document)</label>
+        <input id="bi-year" type="number" value="2025" min="2000" max="2040" style="width:100%;">
+      </div>
+    </div>
+    <div id="bi-dropzone" style="margin-bottom:12px;padding:18px 16px;border:2px dashed #cbd5e1;border-radius:10px;background:#f8fafc;transition:border-color 0.15s,background 0.15s;">
+      <div style="text-align:center;margin-bottom:12px;pointer-events:none;">
+        <div style="font-size:1.05rem;font-weight:600;color:#1e293b;margin-bottom:4px;">📥 Drag &amp; drop multiple PDF / DOCX / TXT / ZIP files or a folder here</div>
+        <div style="font-size:0.82rem;color:#64748b;">Supports Drag &amp; Drop (stackable batches, recursive subfolders), or use the buttons below</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;">
+        <label class="btn btn-sm" style="background:#fff;border:1px solid #94a3b8;cursor:pointer;">
+          📄 Select Files / ZIP
+          <input id="bi-files" type="file" multiple accept=".pdf,.docx,.doc,.txt,.zip" style="display:none;" onchange="biQueueFiles(this.files, true); this.value='';">
+        </label>
+        <label class="btn btn-sm" style="background:#fff;border:1px solid #94a3b8;cursor:pointer;">
+          📁 Select Folder
+          <input id="bi-folder" type="file" webkitdirectory directory multiple style="display:none;" onchange="biQueueFiles(this.files, true); this.value='';">
+        </label>
+        <button id="bi-clear-btn" type="button" class="btn btn-sm" onclick="biClearFiles()" style="display:none;background:#fff;border:1px solid #fca5a5;color:#b91c1c;">Clear List</button>
+        <button id="bi-start-btn" type="button" class="btn btn-primary" onclick="biStartUpload()" disabled>Start Batch Parse &amp; Import</button>
+      </div>
+      <div id="bi-selected-info" style="margin-top:10px;text-align:center;font-size:0.85rem;color:#475569;">No files selected</div>
+    </div>
+    <div id="bi-progress-wrap" style="display:none;margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;font-size:0.84rem;margin-bottom:4px;">
+        <span id="bi-progress-text">Preparing...</span>
+        <span id="bi-progress-pct">0%</span>
+      </div>
+      <div style="width:100%;height:10px;background:#e2e8f0;border-radius:999px;overflow:hidden;">
+        <div id="bi-progress-bar" style="width:0%;height:100%;background:#8b1e24;transition:width 0.2s;"></div>
+      </div>
+    </div>
+    <div id="bi-results-wrap" style="display:none;max-height:340px;overflow-y:auto;border:1px solid #e5e7eb;border-radius:6px;">
+      <table style="width:100%;font-size:0.82rem;">
+        <thead><tr><th>File</th><th>Result</th><th>Year / Semester</th><th>Dept / Programme</th><th>Course Code &amp; Title</th><th>Lecturer</th><th>Bib / Koha</th></tr></thead>
+        <tbody id="bi-results-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<script>
+function saFilter(inp, listId){
+  var q=(inp.value||'').trim().toLowerCase();
+  document.querySelectorAll('#'+listId+' .sa-pill').forEach(function(el){ el.style.display=(!q||el.dataset.name.indexOf(q)!==-1)?'inline-flex':'none'; });
+}
+(function(){
+  function show(id){
+    var panes=document.querySelectorAll('#superadmin-console .sa-pane, .sa-pane');
+    var btns=document.querySelectorAll('#superadmin-console .sa-tab, .sa-tab');
+    var found=false;
+    panes.forEach(function(p){
+      var hit=(p.id===id);
+      if(hit) found=true;
+      p.style.display=hit?'block':'none';
+    });
+    if(!found && panes.length){
+      id=panes[0].id;
+      panes[0].style.display='block';
+    }
+    btns.forEach(function(b){
+      var on=(b.dataset.tab===id);
+      b.style.background=on?'#7f1d1d':'#f3f4f6';
+      b.style.color=on?'#fff':'#374151';
+      b.style.borderColor=on?'#7f1d1d':'#d1d5db';
+    });
+  }
+  window.saShowTab=show;
+  var root=document.getElementById('superadmin-console')||document;
+  root.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest?e.target.closest('.sa-tab'):null;
+    if(b&&b.dataset&&b.dataset.tab){ e.preventDefault(); show(b.dataset.tab); }
+  });
+  var map={
+    '#programme-manager':'sa-progs',
+    '#category-manager':'sa-cats',
+    '#lecturer-manager':'sa-lects',
+    '#rollover-manager':'sa-rollover',
+    '#trash-manager':'sa-trash',
+    '#audit-logs':'sa-logs',
+    '#batch-import':'sa-batch'
+  };
+  var h=location.hash||'';
+  var init=map[h]||(h.indexOf('#sa-')===0?h.slice(1):'sa-users');
+  show(init);
+})();
+window._biFilesList = [];
+function biRenderQueueInfo(){
+  var list = window._biFilesList || [];
+  var info = document.getElementById('bi-selected-info');
+  var startBtn = document.getElementById('bi-start-btn');
+  var clearBtn = document.getElementById('bi-clear-btn');
+  if(!list.length){
+    info.textContent = 'No files selected';
+    startBtn.disabled = true;
+    if(clearBtn) clearBtn.style.display = 'none';
+    return;
+  }
+  var preview = list.slice(0, 4).map(function(f){ return f.name; }).join('、');
+  if(list.length > 4) preview += ' ...';
+  info.textContent = 'Added ' + list.length + ' valid file(s) (' + preview + ')';
+  startBtn.disabled = false;
+  if(clearBtn) clearBtn.style.display = 'inline-block';
+}
+function biClearFiles(){
+  window._biFilesList = [];
+  biRenderQueueInfo();
+}
+function biQueueFiles(fileList, append){
+  var allowed = ['.pdf','.docx','.doc','.txt','.zip'];
+  var base = append ? (window._biFilesList || []).slice() : [];
+  var seen = {};
+  base.forEach(function(f){ seen[(f.name||'')+'|'+f.size+'|'+(f.lastModified||0)] = true; });
+  for(var i=0;i<fileList.length;i++){
+    var f = fileList[i], nm = (f.name||'').toLowerCase();
+    if(nm.startsWith('.')) continue;
+    if(!allowed.some(function(ext){ return nm.endsWith(ext); })) continue;
+    var key = (f.name||'')+'|'+f.size+'|'+(f.lastModified||0);
+    if(!seen[key]){ seen[key] = true; base.push(f); }
+  }
+  window._biFilesList = base;
+  if(!base.length){
+    document.getElementById('bi-selected-info').textContent = 'No supported PDF/DOCX/TXT/ZIP files detected';
+    document.getElementById('bi-start-btn').disabled = true;
+    var cb = document.getElementById('bi-clear-btn');
+    if(cb) cb.style.display = 'none';
+  } else {
+    biRenderQueueInfo();
+  }
+}
+(function(){
+  var dz = document.getElementById('bi-dropzone');
+  if(!dz) return;
+  function setHover(on){
+    dz.style.borderColor = on ? '#8b1e24' : '#cbd5e1';
+    dz.style.background = on ? '#fef2f2' : '#f8fafc';
+  }
+  ['dragenter','dragover'].forEach(function(ev){
+    dz.addEventListener(ev, function(e){ e.preventDefault(); e.stopPropagation(); setHover(true); });
+  });
+  ['dragleave','dragend'].forEach(function(ev){
+    dz.addEventListener(ev, function(e){
+      e.preventDefault(); e.stopPropagation();
+      if(e.target === dz || !dz.contains(e.relatedTarget)) setHover(false);
+    });
+  });
+  function readEntryFiles(entry){
+    return new Promise(function(resolve){
+      if(!entry) return resolve([]);
+      if(entry.isFile){
+        entry.file(function(f){ resolve([f]); }, function(){ resolve([]); });
+      } else if(entry.isDirectory){
+        var reader = entry.createReader();
+        var all = [];
+        function readBatch(){
+          reader.readEntries(function(entries){
+            if(!entries || !entries.length){
+              Promise.all(all.map(readEntryFiles)).then(function(nested){
+                resolve([].concat.apply([], nested));
+              });
+              return;
+            }
+            all = all.concat(Array.prototype.slice.call(entries));
+            readBatch();
+          }, function(){ resolve([]); });
+        }
+        readBatch();
+      } else {
+        resolve([]);
+      }
+    });
+  }
+  dz.addEventListener('drop', async function(e){
+    e.preventDefault(); e.stopPropagation(); setHover(false);
+    var dt = e.dataTransfer;
+    if(!dt) return;
+    var items = dt.items;
+    if(items && items.length && items[0].webkitGetAsEntry){
+      var entries = [];
+      for(var i=0;i<items.length;i++){
+        var ent = items[i].webkitGetAsEntry();
+        if(ent) entries.push(ent);
+      }
+      var nested = await Promise.all(entries.map(readEntryFiles));
+      var collected = [].concat.apply([], nested);
+      biQueueFiles(collected, true);
+    } else if(dt.files && dt.files.length){
+      biQueueFiles(dt.files, true);
+    }
+  });
+})();
+async function biStartUpload(){
+  var files = window._biFilesList || [];
+  if(!files.length) return;
+  var btn = document.getElementById('bi-start-btn');
+  var fInp1 = document.getElementById('bi-files'), fInp2 = document.getElementById('bi-folder');
+  btn.disabled = true; fInp1.disabled = true; fInp2.disabled = true;
+  document.getElementById('bi-progress-wrap').style.display = 'block';
+  document.getElementById('bi-results-wrap').style.display = 'block';
+  var tbody = document.getElementById('bi-results-body');
+  tbody.innerHTML = '';
+  var notifyMode = document.getElementById('bi-notify').value;
+  var deptVal = document.getElementById('bi-dept').value;
+  var statusVal = document.getElementById('bi-status').value;
+  var yearVal = document.getElementById('bi-year').value || '2025';
+  var allImported = [];
+
+  for(var i=0; i<files.length; i++){
+    var f = files[i];
+    var pct = Math.round(((i) / files.length) * 100);
+    document.getElementById('bi-progress-text').textContent = 'Processing (' + (i+1) + '/' + files.length + '): ' + f.name;
+    document.getElementById('bi-progress-pct').textContent = pct + '%';
+    document.getElementById('bi-progress-bar').style.width = pct + '%';
+
+    var fd = new FormData();
+    fd.append('file', f);
+    fd.append('notify_mode', notifyMode);
+    fd.append('default_dept', deptVal);
+    fd.append('prep_status', statusVal);
+    fd.append('fallback_year', yearVal);
+
+    try {
+      var resp = await fetch('/api/batch-upload-syllabus', { method: 'POST', body: fd });
+      var data = await resp.json();
+      if(data.ok && Array.isArray(data.items)){
+        data.items.forEach(function(it){
+          allImported.push(it);
+          var tr = document.createElement('tr');
+          var badge = it.action === 'Inserted'
+            ? '<span style="background:#dcfce7;color:#166534;padding:2px 6px;border-radius:4px;font-weight:600;">Added</span>'
+            : '<span style="background:#dbeafe;color:#1e40af;padding:2px 6px;border-radius:4px;font-weight:600;">Attached / Updated</span>';
+          tr.innerHTML = '<td>' + it.filename + '</td><td>' + badge + '</td><td>' + it.year + ' / ' + it.semester + '</td><td>' + it.department + (it.programme ? ' (' + it.programme + ')' : '') + '</td><td><strong>' + (it.course_code||'') + '</strong> ' + (it.course_title||'') + '</td><td>' + (it.instructor||'-') + '</td><td style="color:#15803d;">Queued for Koha check</td>';
+          tbody.prepend(tr);
+        });
+      } else {
+        var trErr = document.createElement('tr');
+        trErr.innerHTML = '<td>' + f.name + '</td><td colspan="6" style="color:#b91c1c;">Failed: ' + (data.error || 'Unknown error') + '</td>';
+        tbody.prepend(trErr);
+      }
+    } catch(err){
+      var trNet = document.createElement('tr');
+      trNet.innerHTML = '<td>' + f.name + '</td><td colspan="6" style="color:#b91c1c;">Network or timeout error: ' + err.message + '</td>';
+      tbody.prepend(trNet);
+    }
+  }
+
+  document.getElementById('bi-progress-text').textContent = 'All done! Successfully imported ' + allImported.length + ' syllabus(es) (Bib & Koha matching queued in background).';
+  document.getElementById('bi-progress-pct').textContent = '100%';
+  document.getElementById('bi-progress-bar').style.width = '100%';
+
+  if(notifyMode === 'summary' && allImported.length > 0){
+    try {
+      await fetch('/api/batch-upload-summary', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: allImported })
+      });
+    } catch(e){}
+  }
+  btn.disabled = false; fInp1.disabled = false; fInp2.disabled = false;
+}
+</script>{% endif %}
+<div id="change-password-card" class="panel" style="margin-top:20px;border:1px solid #d1d5db;">
+  <h3 style="margin-top:0;color:#374151;">Change My Password ({{ session.get("username") or session.get("role") }})</h3>
+  <form method="post" action="/manage/change-password" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+    <input type="password" name="old_pwd" placeholder="Current Password" required style="max-width:190px;">
+    <input type="password" name="new_pwd" placeholder="New Password" required style="max-width:190px;">
+    <input type="password" name="confirm_pwd" placeholder="Confirm New Password" required style="max-width:190px;">
+    <button type="submit" class="btn btn-primary">Update Password</button>
+  </form>
+</div>
+
+<div id="lib-fb-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:90;align-items:center;justify-content:center;"><div style="background:#fff;border-radius:10px;padding:18px 20px;max-width:420px;width:92%;box-shadow:0 10px 25px rgba(0,0,0,0.18);"><h3 style="margin:0 0 12px 0;color:#7f1d1d;">Library Reserve &amp; Koha Feedback</h3><form id="lib-fb-form" method="post" style="display:flex;flex-direction:column;gap:10px;"><label style="font-size:0.85rem;font-weight:600;">Reserve Status<select id="lfb-st" name="prep_status" style="margin-top:4px;"><option value="Pending" selected>Pending</option><option value="Checking">Checking Collection</option><option value="Ready">Reserve / E-Book Ready</option></select></label><label style="font-size:0.85rem;font-weight:600;">Koha Reading List URL (Optional)<input id="lfb-url" type="text" name="koha_url" placeholder="https://..." style="margin-top:4px;"></label><label style="font-size:0.85rem;font-weight:600;">Short Note (Optional)<input id="lfb-note" type="text" name="library_note" placeholder="e.g. 3 reserve copies at counter" style="margin-top:4px;"></label><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px;"><button type="button" class="btn btn-sm" onclick="document.getElementById('lib-fb-modal').style.display='none'">Cancel</button><button type="submit" class="btn btn-primary btn-sm">Save Feedback</button></div></form></div></div><script>function openLibModal(id,st,url,note){document.getElementById('lib-fb-form').action='/manage/lib-feedback/'+id;document.getElementById('lfb-st').value=st||'Pending';document.getElementById('lfb-url').value=url||'';document.getElementById('lfb-note').value=note||'';document.getElementById('lib-fb-modal').style.display='flex';}</script>

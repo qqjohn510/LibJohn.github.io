@@ -1,0 +1,182 @@
+
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;padding:10px 14px;background:#fff;border:1px solid #e5e7eb;border-radius:10px;">
+  <span style="font-size:0.9rem;color:#374151;">{{ "Tip: The English (EN) interface is complete and recommended for daily use." if lang == "en" else ("提示：系統以英文版（EN）最為完整，日常使用直接維持英文介面即可。" if lang == "zh" else "Tip: Antara muka Bahasa Inggeris (EN) adalah lengkap dan disyorkan.") }}</span>
+  <button type="button" class="btn btn-sm" style="background:#7f1d1d;color:#fff;border:none;padding:6px 14px;border-radius:6px;cursor:pointer;font-weight:600;" onclick="document.getElementById('guideModal').style.display='flex'">{{ "📖 User Guide & Notes" if lang == "en" else ("📖 使用說明與注意事項" if lang == "zh" else "📖 Panduan & Nota") }}</button>
+</div>
+<div id="guideModal" onclick="if(event.target===this)this.style.display='none'" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#fff;max-width:620px;width:100%;border-radius:12px;padding:22px 24px;box-shadow:0 10px 25px rgba(0,0,0,0.2);line-height:1.6;color:#1f2937;">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e5e7eb;padding-bottom:10px;margin-bottom:14px;">
+      <h3 style="margin:0;color:#8B1E24;font-size:1.15rem;">{{ "How to Use & Important Notes" if lang == "en" else ("系統使用說明與注意事項" if lang == "zh" else "Cara Penggunaan & Nota Penting") }}</h3>
+      <button type="button" onclick="document.getElementById('guideModal').style.display='none'" style="background:none;border:none;font-size:1.4rem;cursor:pointer;color:#6b7280;">&times;</button>
+    </div>
+    {% if lang == "zh" %}
+    <ul style="padding-left:20px;margin:0 0 14px 0;font-size:0.93rem;">
+      <li><strong>建議使用英文版（EN）：</strong>全站部門名稱與核心課表皆以英文為主，日常查詢與維護維持預設英文介面即可。</li>
+      <li><strong>三層分類與欄位：</strong>清單依「<strong>部門 ▸ 年份 ▸ 學期</strong>」摺疊；表格左側分開顯示 <strong>Dept / Term</strong> 與 <strong>Programme / Category</strong>。</li>
+      <li><strong>查詢與權限說明：</strong>可依課程代碼／名稱、講師、部門、學程、年份或學期篩選；登入後可至 <strong>Upload &amp; Manage Outlines</strong> 上傳／預覽／下載課綱，圖書館帳號亦可於列表執行 <strong>Check Bib</strong>。</li>
+    </ul>
+    {% elif lang == "ms" %}
+    <ul style="padding-left:20px;margin:0 0 14px 0;font-size:0.93rem;">
+      <li><strong>Antara Muka Bahasa Inggeris (EN) Disyorkan:</strong> Nama jabatan dan rekod utama diseragamkan dalam Bahasa Inggeris untuk kegunaan harian.</li>
+      <li><strong>Struktur 3 Peringkat &amp; Lajur:</strong> Disusun mengikut <strong>Jabatan ▸ Tahun ▸ Semester</strong>, dengan lajur kiri diasingkan kepada <strong>Dept / Term</strong> dan <strong>Programme / Category</strong>.</li>
+      <li><strong>Carian &amp; Akses:</strong> Tapis mengikut kod/tajuk kursus, pensyarah, jabatan, program, tahun atau semester. Kakitangan boleh log masuk ke <strong>Upload &amp; Manage Outlines</strong> untuk mengurus atau memuat turun silibus.</li>
+    </ul>
+    {% else %}
+    <ul style="padding-left:20px;margin:0 0 14px 0;font-size:0.93rem;">
+      <li><strong>English (EN) Interface Recommended:</strong> Department names and core course records are standardized in English; using the default EN interface is recommended for daily use.</li>
+      <li><strong>3-Tier Grouping &amp; Columns:</strong> Courses are grouped by <strong>Department ▸ Year ▸ Semester</strong>, with separate <strong>Dept / Term</strong> and <strong>Programme / Category</strong> columns on the left.</li>
+      <li><strong>Search &amp; Access:</strong> Filter by course code/title, lecturer, department, programme, year, or semester. Signed-in staff can use <strong>Upload &amp; Manage Outlines</strong> to upload, preview, or download outlines, and Library staff can use <strong>Check Bib</strong> in the management list.</li>
+    </ul>
+    {% endif %}
+    <div style="text-align:right;">
+      <button type="button" onclick="document.getElementById('guideModal').style.display='none'" style="background:#8B1E24;color:#fff;border:none;padding:7px 18px;border-radius:6px;cursor:pointer;font-weight:600;">{{ "Close / 關閉" if lang == "en" or lang == "zh" else "Tutup" }}</button>
+    </div>
+  </div>
+</div>
+<div class="panel">
+  <form id="index-search-form" method="get" action="{{ url_for('index') }}">
+    <div class="filters">
+      <div>
+        <label>{{ tr.search_kw }}</label>
+        <div style="display:flex;gap:6px;"><input type="text" name="q_course" value="{{ q_course or q or '' }}" placeholder="Course code or title..." style="flex:1;min-width:0;width:auto;"><input type="text" name="q_lecturer" value="{{ q_lecturer or '' }}" placeholder="Lecturer name..." style="flex:1;min-width:0;width:auto;"></div>
+      </div>
+      <div>
+        <label>{{ tr.dept_lang }}</label>
+        <select name="dept">
+          <option value="">{{ tr.all_depts }}</option>
+          {% for code, label, _ in departments %}
+            <option value="{{ code }}" {{ 'selected' if dept_filter == code }}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label>{{ tr.programme }}</label>
+        <input type="text" name="programme" list="prog-list" value="{{ prog_filter }}" placeholder="{{ tr.programme_ph }}">
+      </div>
+      <div>
+        <label>{{ tr.year }}</label>
+        <select name="year">
+          <option value="">{{ tr.all_years }}</option>
+          {% for y in all_years %}
+            <option value="{{ y }}" {{ 'selected' if year_filter == y|string }}>{{ y }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label>{{ tr.semester }}</label>
+        {% set cur_sem = request.args.get('semester', '') %}
+      <select name="semester">
+        <option value="">All Semesters</option>
+        {% set _sems = site.custom_semesters_list if site and site.custom_semesters_list else ['1st Semester', '2nd Semester', 'Year End Break'] %}
+        {% for _s in _sems %}
+          <option value="{{ _s }}" {% if cur_sem == _s %}selected{% endif %}>{{ _s }}</option>
+        {% endfor %}
+        {% if cur_sem and cur_sem not in _sems %}
+          <option value="{{ cur_sem }}" selected>{{ cur_sem }}</option>
+        {% endif %}
+      </select>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <select name="status" style="max-width:145px;"><option value="">All Status</option><option value="uploaded" {% if status_filter=='uploaded' %}selected{% endif %}>Uploaded</option><option value="missing" {% if status_filter=='missing' %}selected{% endif %}>Not Uploaded</option></select> <button class="btn btn-primary" type="submit">{{ tr.btn_search }}</button>
+        <a class="btn" href="{{ url_for('index') }}">{{ tr.btn_reset }}</a>
+      </div>
+    </div>
+    <datalist id="prog-list">
+      {% for p in all_programmes %}
+        <option value="{{ p }}">
+      {% endfor %}
+    </datalist>
+  </form>
+</div>
+
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+  <div style="font-size:0.9rem;color:#4b5563;">{{ tr.summary_count.format(total=total_count, years=grouped_years|length) }}</div>
+  <div style="display:flex;gap:8px;">
+    <button type="button" class="btn btn-sm" onclick="setAllYears(false)">{{ tr.expand_all }}</button>
+    <button type="button" class="btn btn-sm" onclick="setAllYears(true)">{{ tr.collapse_all }}</button>
+  </div>
+</div>
+
+<div id="index-results-container">
+{% if not grouped_years %}
+  <div class="panel" style="text-align:center;color:#6b7280;">{{ tr.no_records }}</div>
+{% endif %}
+
+{% for dept_key, yrs_map in grouped_years.items() %}
+<details {% if loop.first or has_filter %}open{% endif %} style="border:1px solid #d1d5db;border-radius:10px;margin-bottom:14px;background:#fff;overflow:hidden;">
+  <summary style="padding:12px 16px;font-weight:700;font-size:1.02rem;cursor:pointer;background:#f3f4f6;color:#7f1d1d;">{% set dn = namespace(t=0, m=0) %}{% for _y, _sm in yrs_map.items() %}{% for _s, _rs in _sm.items() %}{% set dn.t = dn.t + (_rs|length) %}{% for _r in _rs %}{% if not _r["syllabus_file"] %}{% set dn.m = dn.m + 1 %}{% endif %}{% endfor %}{% endfor %}{% endfor %}{{ dept_labels.get(dept_key, dept_key) }} <span style="font-weight:500;font-size:0.88rem;color:#4b5563;">({{ dn.t }})</span></summary>
+  <div style="padding:12px 14px;">
+  {% for y, sems_map in yrs_map.items() %}
+    <details {% if loop.first or has_filter %}open{% endif %} style="border:1px solid #e5e7eb;border-radius:8px;margin-bottom:10px;background:#fafafa;">
+      <summary style="padding:9px 14px;font-weight:700;cursor:pointer;background:#f9fafb;border-radius:8px;">{% set yn = namespace(t=0) %}{% for _s, _rs in sems_map.items() %}{% set yn.t = yn.t + (_rs|length) %}{% endfor %}{{ y }} ({{ yn.t }})</summary>
+      <div style="padding:10px 12px;">
+      {% for sem, rows in sems_map.items() %}
+        <details {% if loop.first or has_filter %}open{% endif %} style="border:1px solid #eceff3;border-radius:6px;margin-bottom:8px;background:#fff;">
+          <summary style="padding:7px 12px;font-weight:600;font-size:0.92rem;cursor:pointer;color:#374151;">{% set sc = namespace(u=0) %}{% for _c in rows %}{% if _c["syllabus_stored_name"] %}{% set sc.u = sc.u + 1 %}{% endif %}{% endfor %}{{ sem }} ({{ rows|length }} · <span style="color:#15803d;">Uploaded: {{ sc.u }}</span> · <span style="color:#b45309;">Not uploaded: {{ rows|length - sc.u }}</span>)</summary>
+          <div style="overflow-x:auto;padding-top:4px;">
+            <table>
+              <thead>
+            <tr>
+              <th style="width:145px;">Dept / Term</th>
+<th style="width:155px;">Programme / Category</th>
+              <th style="width:110px;">Course Code</th>
+              <th style="width:27%;max-width:340px;">Course Title</th>
+              <th style="width:175px;">Lecturer</th>
+{% if role or (site and site.allow_public_download == "1") %}<th style="width:155px;">{{ tr.th_file }}</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in rows %}
+              <tr>
+                <td>
+  <div style="font-size:0.78rem;color:#6b7280;">{{ 'In Campus' if r['department'] == 'registry' else dept_labels.get(r['department'], r['department']) }}</div>
+  <div style="margin-top:2px;white-space:nowrap;"><strong>{{ r.year }}</strong> · {{ r.semester }}</div>
+</td>
+<td>
+  <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
+    {% if r.programme %}<span style="padding:1px 6px;border-radius:4px;background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;font-size:0.78rem;font-weight:600;">{{ r.programme }}</span>{% endif %}
+    {% if r.course_type %}<span style="padding:1px 6px;border-radius:4px;background:#f0fdf4;color:#166534;border:1px solid #bbf7d0;font-size:0.78rem;">{{ r.course_type }}</span>{% endif %}
+    {% if site and site.enable_credits == "1" and "credits" in r.keys() and r["credits"] %}<span style="padding:1px 6px;border-radius:4px;background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe;font-size:0.76rem;font-weight:600;">{{ r["credits"] }} cr</span>{% endif %}
+  </div>
+</td>
+
+                <td><strong>{{ r.course_code or '—' }}</strong></td>
+                <td>
+                  <div><strong>{{ r.course_title }}</strong>{% set cdept = (r["combined_dept"] if "combined_dept" in r.keys() else "") %}{% if cdept and cdept != r["department"] %} <span style="display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:600;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;">Combined: {{ dept_labels.get(cdept, cdept) }}</span>{% endif %}{% if r.prep_status == "Ready" or r.koha_url %}<div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;">{% if r.prep_status == "Ready" %}<span style="padding:1px 7px;border-radius:999px;font-size:0.74rem;font-weight:600;background:#dcfce7;color:#166534;border:1px solid #bbf7d0;">Library Books Ready</span>{% endif %}{% if r.koha_url %}<a href="{{ r.koha_url }}" target="_blank" rel="noopener" style="font-size:0.76rem;color:#1d4ed8;font-weight:600;text-decoration:underline;">Koha Reading List &nearr;</a>{% endif %}{% if r.library_note %}<span style="font-size:0.75rem;color:#4b5563;">({{ r.library_note }})</span>{% endif %}</div>{% endif %}</div>
+                </td>
+                <td>
+                  <div style="font-size:0.88rem;color:#374151;">
+                    <span>{{ r.instructor or '-' }}</span>
+                  </div>
+                </td>
+                </td>
+                {% if role or (site and site.allow_public_download == "1") %}
+                <td>
+                  {% if site and site.allow_public_download == "1" %}
+                    {% if r.syllabus_stored_name %}
+                      <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
+                        <button type="button" class="btn btn-sm" style="background:#fdf2f2;color:#8B1E24;border-color:#f3c6c8;" onclick="openPreviewModal('{{ url_for('preview_file', stored_name=r.syllabus_stored_name) }}')">Preview</button>
+                        <a class="btn btn-sm" href="{{ url_for('download_file', stored_name=r.syllabus_stored_name) }}">{{ tr.btn_download }}</a>
+                      </div>
+                    {% else %}
+                      <span style="color:#9ca3af;font-size:0.82rem;">—</span>
+                    {% endif %}
+                  {% else %}
+                    {% if r.syllabus_stored_name %}<span class="badge st-Ready" style="background:#dcfce7;color:#166534;">Uploaded</span>{% else %}<span class="badge st-Pending" style="background:#f3f4f6;color:#6b7280;">Not uploaded</span>{% endif %}
+                  {% endif %}
+                </td>
+                {% endif %}
+              </tr>
+            {% endfor %}
+          </tbody>
+            </table>
+          </div>
+        </details>
+      {% endfor %}
+      </div>
+    </details>
+  {% endfor %}
+  </div>
+</details>
+{% endfor %}
+</div>

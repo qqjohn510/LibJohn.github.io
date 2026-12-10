@@ -1,0 +1,17 @@
+services:
+  syllabus:
+    mem_limit: 768m
+    build: .
+    container_name: syllabus
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+      - ./uploads:/app/uploads
+    networks:
+      - proxy-net
+
+networks:
+  proxy-net:
+    external: true

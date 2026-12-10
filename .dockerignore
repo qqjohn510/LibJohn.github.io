@@ -1,0 +1,13 @@
+*.bak*
+*.tmp*
+*.db
+*.sqlite*
+.env
+.env.*
+.git/
+__pycache__/
+*.pyc
+data/
+uploads/
+_backups/
+db_backups/

@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+data/
+uploads/
+_backups/
+db_backups/
+*.bak*
+*.tmp*
+*.db
+*.sqlite*
+__pycache__/
+*.pyc
+.DS_Store

@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata from this file."
+type: software
+title: "Seminary Course Outline & Library Reserve Portal"
+abstract: >-
+  An open-source, white-label web portal designed for theological seminaries and
+  academic libraries to streamline course syllabus collection, automated reading
+  list extraction, real-time library catalog matching, and book acquisition
+  workflows.
+authors:
+  - family-names: "Chan"
+    given-names: "Eik Kent"
+    affiliation: "Seminari Theoloji Malaysia (STM) Library"
+  - name: "Seminari Theoloji Malaysia (STM) Library"
+version: "1.0.0"
+date-released: "2026-12-09"
+license: MIT
+repository-code: "https://github.com/STM-Library/seminary-syllabus-portal"
+keywords:
+  - "theological-seminary"
+  - "library-management"
+  - "course-syllabus"
+  - "koha"
+  - "flask"
+  - "docker"
+  - "open-source"

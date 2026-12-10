@@ -1,0 +1,19 @@
+
+<div class="panel" style="max-width:460px;margin:24px auto;">
+  <h2 style="margin-top:0;color:var(--primary);">{{ tr.login_heading }}</h2>
+  <form method="post">
+    <div style="margin-bottom:12px;">
+      <label>{{ tr.login_role }}</label>
+      <select name="role">
+        {% for code, label, _ in departments %}
+          <option value="{{ code }}" {{ 'selected' if edit_row and edit_row['combined_dept'] == code }}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="margin-bottom:12px;"><label>Username (Optional / 可選個人帳號)</label><input type="text" name="username" placeholder="Leave blank to use department default"></div><div style="margin-bottom:14px;">
+      <label>{{ tr.login_pwd }}</label>
+      <input type="password" name="password" required autofocus>
+    </div>
+    <button class="btn btn-primary" type="submit" style="width:100%;">{{ tr.login_btn }}</button>
+  </form>
+</div>

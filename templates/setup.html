@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Initial Setup — Course Outline & Reserve System</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #f8fafc; color: #1e293b; margin: 0; padding: 32px 16px; }
+    .box { max-width: 580px; margin: 0 auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 28px; box-shadow: 0 8px 24px rgba(15,23,42,0.06); }
+    h1 { margin: 0 0 6px; color: #8B1E24; font-size: 1.4rem; }
+    p.sub { margin: 0 0 20px; color: #64748b; font-size: 0.9rem; }
+    label.blk { display: block; font-weight: 600; font-size: 0.85rem; margin: 12px 0 4px; }
+    input[type="text"], input[type="url"], input[type="email"], input[type="password"], select { width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 0.92rem; }
+    .chk-row { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 6px; font-size: 0.9rem; }
+    button { margin-top: 22px; width: 100%; background: #8B1E24; color: #fff; border: none; padding: 11px; border-radius: 8px; font-size: 0.98rem; font-weight: 700; cursor: pointer; }
+    .flash { padding: 10px 12px; border-radius: 7px; margin-bottom: 14px; background: #fee2e2; color: #991b1b; font-size: 0.88rem; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>First-Run Institution Setup</h1>
+    <p class="sub">Configure your seminary details, feature switches, and create the initial Superadmin account.</p>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}<div class="flash">{{ msg }}</div>{% endfor %}
+    {% endwith %}
+    <form method="post">
+      <label class="blk">Institution Full Name *</label>
+      <input type="text" name="institution_name" value="{{ site.institution_name }}" required>
+      <label class="blk">Library Name *</label>
+      <input type="text" name="library_name" value="{{ site.library_name }}" required>
+      <label class="blk">Library System (ILS) Mode</label>
+      <select name="ils_mode">
+        <option value="koha_opac" selected>Koha OPAC (Public Catalog Search)</option>
+        <option value="koha_rest">Koha REST API (Authenticated)</option>
+        <option value="sru">Standard SRU / Z39.50 Gateway</option>
+        <option value="ai_only">AI Bibliography Extraction Only (No OPAC)</option>
+      </select>
+      <label class="blk">Library OPAC Base URL (optional)</label>
+      <input type="url" name="opac_url" value="{{ site.opac_url }}" placeholder="https://opac.example.edu">
+      <label class="blk">Library Contact Email</label>
+      <input type="email" name="contact_email" value="{{ site.contact_email }}">
+      <label class="blk">Interface Languages</label>
+      <div class="chk-row">
+        <label><input type="checkbox" name="enabled_languages" value="en" checked> English (EN)</label>
+        <label><input type="checkbox" name="enabled_languages" value="zh" checked> Chinese (中文)</label>
+        <label><input type="checkbox" name="enabled_languages" value="ms"> Bahasa Melayu (BM)</label>
+      </div>
+      <div class="chk-row" style="margin-top:10px;">
+        <label><input type="checkbox" name="enable_lecturer_code" value="1"> Enable Lecturer Code field (e.g. LHY)</label>
+      </div>
+      <hr style="border:none;border-top:1px solid #e2e8f0;margin:18px 0;">
+      <label class="blk">Superadmin Username *</label>
+      <input type="text" name="username" value="library_admin" required>
+      <label class="blk">Superadmin Password (min 6 chars) *</label>
+      <input type="password" name="password" required minlength="6">
+      <button type="submit">Complete Setup &rarr;</button>
+    </form>
+  </div>
+</body>
+</html>
